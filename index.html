@@ -994,6 +994,71 @@ form { padding: 16px 20px 24px; }
   border-color: var(--primary); background: var(--primary-soft);
   color: var(--primary); font-weight: 700;
 }
+
+/* ===== 記帳分類圓形圖（5 欄 × 顯示 2 行） ===== */
+.category-picker-wrap { margin-top: 4px; }
+.category-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px 6px;
+  max-height: 168px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+.category-picker .cat-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border: none; background: transparent; cursor: pointer;
+  padding: 2px; min-width: 0; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.category-picker .cat-pick-circle {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; line-height: 1;
+  background: var(--fill); border: 1.5px solid var(--border);
+  transition: transform .12s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.category-picker .cat-pick-name {
+  font-size: 0.68rem; font-weight: 650; color: var(--muted);
+  text-align: center; line-height: 1.15;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.category-picker .cat-pick.active .cat-pick-circle {
+  background: var(--primary-soft); border-color: rgba(0, 122, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+  transform: scale(1.06);
+}
+.category-picker .cat-pick.active .cat-pick-name {
+  color: var(--primary); font-weight: 780;
+}
+.category-picker .cat-pick:active .cat-pick-circle { transform: scale(0.94); }
+#category.category-hidden-select {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  opacity: 0 !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; clip: rect(0,0,0,0) !important;
+}
+.notif-parse-preview {
+  margin-top: 10px; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--fill); border: 1px solid var(--border); font-size: 0.88rem; line-height: 1.5;
+}
+.notif-parse-preview .np-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.notif-parse-preview .np-label { color: var(--muted); font-weight: 650; }
+.notif-parse-preview .np-val { font-weight: 750; text-align: right; }
+.notif-parse-preview .np-val.expense { color: var(--expense); }
+.notif-parse-preview .np-val.income { color: var(--income); }
+.notif-hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.quick-add-btn.qa-notif { color: var(--primary); border-color: rgba(0, 122, 255, 0.35); background: var(--primary-soft); }
+@media (max-width: 400px) {
+  .category-picker { max-height: 158px; gap: 6px 4px; }
+  .category-picker .cat-pick-circle { width: 44px; height: 44px; font-size: 1.15rem; }
+  .category-picker .cat-pick-name { font-size: 0.62rem; }
+}
+[data-theme="dark"] .category-picker .cat-pick-circle { background: #2C2C2E; }
+[data-theme="dark"] .category-picker .cat-pick.active .cat-pick-circle {
+  background: rgba(10, 132, 255, 0.22); border-color: rgba(10, 132, 255, 0.55);
+}
 .cat-sum-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .cat-sum-chip, .budget-cat-chip, .tag-chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -1870,7 +1935,7 @@ form { padding: 16px 20px 24px; }
  <div class="summary-cards summary-stackable">
  <div class="card income"><div class="label">年度收入</div><div class="value" id="year-income">MOP 0</div></div>
  <div class="card expense"><div class="label">年度消費支出</div><div class="value" id="year-expense">MOP 0</div></div>
- <div class="card balance summary-bottom"><div class="label">年度現金流結餘</div><div class="value" id="year-balance">MOP 0</div></div>
+ <div class="card balance summary-bottom"><div class="label">年度結餘</div><div class="value" id="year-balance">MOP 0</div></div>
  </div>
  <section class="records-section">
  <h3>各月明細</h3>
@@ -2053,11 +2118,6 @@ form { padding: 16px 20px 24px; }
    <div class="card income"><div class="label">總資產</div><div class="value" id="assets-gross">0</div></div>
    <div class="card balance"><div class="label">淨資產</div><div class="value" id="assets-net">0</div></div>
   </div>
-  <div class="summary-cards summary-assets-secondary" style="margin-top:10px">
-   <div class="card balance"><div class="label">本月存款</div><div class="value" id="assets-month-save">MOP 0</div></div>
-   <div class="card income"><div class="label">私人存款</div><div class="value" id="assets-private-save">—</div></div>
-  </div>
-  <p class="summary-hint" style="margin-top:0;margin-bottom:8px">本月存款：目標每月 10,000（不足由私人存款自動補）　｜　私人存款：本年累積超額／補足後餘額</p>
   <!-- assets-liability kept for JS updates (hidden) -->
   <div id="assets-liability" class="hidden" aria-hidden="true">MOP 0</div>
  </div>
@@ -2195,6 +2255,7 @@ form { padding: 16px 20px 24px; }
  <button type="button" class="quick-add-btn qa-income" data-qa="income">收入</button>
  <button type="button" class="quick-add-btn qa-transfer" data-qa="transfer">轉帳</button>
  <button type="button" class="quick-add-btn qa-savings" data-qa="savings">存錢</button>
+ <button type="button" class="quick-add-btn qa-notif" data-qa="notif" style="grid-column:1/-1">📲 從通知記帳</button>
  </div>
  <button type="button" class="quick-add-cancel" id="btn-quick-add-cancel">取消</button>
  </div>
@@ -2457,27 +2518,13 @@ form { padding: 16px 20px 24px; }
  </div>
  </div>
  <div class="form-row">
- <label for="category">分類</label>
- <select id="category" required>
+ <label>分類</label>
+ <select id="category" class="category-hidden-select" required aria-hidden="true" tabindex="-1">
  <option value="餐飲">🍔 餐飲</option>
- <option value="交通">🚗 交通</option>
- <option value="購物">🛍️ 購物</option>
- <option value="娛樂">🎮 娛樂</option>
- <option value="居住">🏠 居住</option>
- <option value="母嬰">👶 母嬰</option>
- <option value="保險費">🛡️ 保險費</option>
- <option value="學貸">🎓 學貸</option>
- <option value="生活費">💵 生活費</option>
- <option value="薪資">💼 薪資</option>
- <option value="電話費">📞 電話費</option>
- <option value="電費">⚡ 電費</option>
- <option value="淘寶">🛒 淘寶</option>
- <option value="上網費">🌐 上網費</option>
- <option value="醫療">🏥 醫療</option>
- <option value="信用卡還款">💳 信用卡還款</option>
- <option value="戶口調整">⚖️ 戶口調整</option>
- <option value="其他">🏷️ 其他</option>
  </select>
+ <div class="category-picker-wrap">
+ <div id="category-picker" class="category-picker" role="listbox" aria-label="選擇分類"></div>
+ </div>
  </div>
  <div class="form-row hidden" id="custom-category-row">
  <label for="custom-category">自訂分類</label>
@@ -3004,6 +3051,34 @@ form { padding: 16px 20px 24px; }
  </div>
 
 
+
+ <!-- 從通知記帳 Modal -->
+ <div id="notif-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle"></div>
+ <div class="modal-header">
+ <h3>📲 從通知記帳</h3>
+ <button type="button" id="btn-close-notif" class="btn-icon">×</button>
+ </div>
+ <div style="padding:16px 20px 24px">
+ <p class="notif-hint">貼上銀行／支付 App 的付款通知或簡訊文字，自動辨識金額、類型與分類。瀏覽器無法直接讀取系統通知，請複製貼上（或用下方剪貼簿按鈕）。</p>
+ <div class="form-row" style="margin-top:12px">
+ <label for="notif-text">通知內容</label>
+ <textarea id="notif-text" rows="5" placeholder="例如：【銀行】您尾號1234卡於12/13 18:30在美團外卖消费 MOP 86.50" style="width:100%;min-height:110px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:0.95rem;background:var(--input-bg);color:var(--text);resize:vertical;font-family:inherit"></textarea>
+ </div>
+ <div class="form-actions" style="margin-top:8px;display:flex;gap:8px">
+ <button type="button" id="btn-notif-paste" class="btn" style="flex:1">從剪貼簿貼上</button>
+ <button type="button" id="btn-notif-parse" class="btn primary" style="flex:1">辨識</button>
+ </div>
+ <div id="notif-preview" class="notif-parse-preview hidden"></div>
+ <div class="form-actions" style="margin-top:12px">
+ <button type="button" id="btn-cancel-notif" class="btn">取消</button>
+ <button type="button" id="btn-notif-apply" class="btn primary" disabled>填入表單</button>
+ </div>
+ </div>
+ </div>
+ </div>
+
  <!-- 存錢 Modal -->
  <div id="savings-modal-overlay" class="modal-overlay hidden">
  <div class="modal">
@@ -3220,6 +3295,22 @@ function ensureCatalogHasUsedCategories() {
   }
 }
 
+const CAT_USAGE_KEY = 'accounting_cat_usage_v1';
+function loadCategoryUsage() {
+  try {
+    const raw = loadJSON(CAT_USAGE_KEY, {});
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (_) { return {}; }
+}
+function saveCategoryUsage(map) {
+  try { saveJSON(CAT_USAGE_KEY, map || {}); } catch (_) {}
+}
+function bumpCategoryUsage(name) {
+  if (!name || name === '其他') return;
+  const map = loadCategoryUsage();
+  map[name] = (Number(map[name]) || 0) + 1;
+  saveCategoryUsage(map);
+}
 function getSelectableCategories() {
   ensureCatalogHasUsedCategories();
   const hide = new Set(['代墊','存錢','收回應收','利息收入','內部轉帳']);
@@ -3227,7 +3318,6 @@ function getSelectableCategories() {
     name: c.name,
     icon: c.icon || CATEGORY_ICONS[c.name] || '🏷️'
   }));
-  // 去重（保序）
   const seen = new Set();
   const uniq = [];
   list.forEach(c => {
@@ -3235,17 +3325,43 @@ function getSelectableCategories() {
     seen.add(c.name);
     uniq.push(c);
   });
-  const otherIdx = uniq.findIndex(c => c.name === '其他');
-  if (otherIdx >= 0) {
-    const [ot] = uniq.splice(otherIdx, 1);
-    uniq.push(ot);
-  } else if (!uniq.some(c => c.name === '其他')) {
+  // 常用分類置前
+  const usage = loadCategoryUsage();
+  uniq.sort((a, b) => {
+    if (a.name === '其他') return 1;
+    if (b.name === '其他') return -1;
+    const ua = Number(usage[a.name]) || 0;
+    const ub = Number(usage[b.name]) || 0;
+    if (ub !== ua) return ub - ua;
+    return 0;
+  });
+  if (!uniq.some(c => c.name === '其他')) {
     uniq.push({ name: '其他', icon: '🏷️' });
   }
   return uniq;
 }
 function getAllCategoryNames() {
   return categoryCatalog.map(c => c.name);
+}
+function setCategoryValue(name, { silent } = {}) {
+  const sel = $('#category');
+  if (!sel) return;
+  if (name && ![...sel.options].some(o => o.value === name)) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  }
+  if (name) sel.value = name;
+  const box = $('#category-picker');
+  if (box) {
+    box.querySelectorAll('.cat-pick').forEach(btn => {
+      const on = btn.dataset.cat === sel.value;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  if (!silent) onCategoryChange();
 }
 function populateCategorySelect(selected) {
   const sel = $('#category');
@@ -3255,10 +3371,175 @@ function populateCategorySelect(selected) {
   sel.innerHTML = list.map(c =>
     `<option value="${escapeHtml(c.name)}">${c.icon || '🏷️'} ${escapeHtml(c.name)}</option>`
   ).join('');
-  if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
-  else if ([...sel.options].some(o => o.value === '餐飲')) sel.value = '餐飲';
-  else if (sel.options.length) sel.selectedIndex = 0;
+  let pick = cur;
+  if (!(pick && [...sel.options].some(o => o.value === pick))) {
+    pick = [...sel.options].some(o => o.value === '餐飲') ? '餐飲' : (sel.options[0] && sel.options[0].value);
+  }
+  if (pick) sel.value = pick;
+  renderCategoryPicker(pick);
 }
+function renderCategoryPicker(selected) {
+  const box = $('#category-picker');
+  if (!box) return;
+  const list = getSelectableCategories();
+  const cur = selected != null ? selected : ($('#category') && $('#category').value);
+  box.innerHTML = list.map(c => {
+    const active = c.name === cur ? ' active' : '';
+    return `<button type="button" class="cat-pick${active}" data-cat="${escapeHtml(c.name)}" role="option" aria-selected="${c.name === cur ? 'true' : 'false'}">
+      <span class="cat-pick-circle">${c.icon || '🏷️'}</span>
+      <span class="cat-pick-name">${escapeHtml(c.name)}</span>
+    </button>`;
+  }).join('');
+  box.querySelectorAll('.cat-pick').forEach(btn => {
+    btn.addEventListener('click', () => setCategoryValue(btn.dataset.cat));
+  });
+}
+
+/** 從付款通知／簡訊文字解析記帳欄位 */
+function parsePaymentNotification(raw) {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  const result = {
+    amount: null,
+    currency: 'MOP',
+    type: 'expense',
+    category: '其他',
+    note: text.slice(0, 80),
+    date: null,
+    confidence: 0
+  };
+  if (/HKD|港幣|港元|HK\$/i.test(text)) result.currency = 'HKD';
+  else if (/CNY|RMB|人民幣|人民币|￥/i.test(text)) result.currency = 'CNY';
+  else if (/MOP|澳門元|澳门元|MOP\$/i.test(text)) result.currency = 'MOP';
+
+  if (/退款|入賬|入帐|收款|到賬|到帐|存入|轉入|转入|薪資|工资|收入|refund|received/i.test(text)) {
+    result.type = 'income';
+  }
+  const amountPatterns = [
+    /(?:MOP|HKD|CNY|RMB|港幣|港元|人民幣|人民币|澳門元|澳门元|￥|HK\$|MOP\$)\s*[:：]?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/i,
+    /(?:消费|消費|支付|付款|扣款|支出|入賬|入帐|转账|轉帳|金额|金額|為|为)\s*(?:MOP|HKD|CNY)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/i,
+    /(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})|\d+\.\d{1,2})\s*(?:元|MOP|HKD|CNY)?/
+  ];
+  for (const re of amountPatterns) {
+    const m = text.match(re);
+    if (m) {
+      const n = parseFloat(String(m[1]).replace(/,/g, ''));
+      if (n > 0 && n < 1e9) { result.amount = Math.round(n * 100) / 100; result.confidence += 0.5; break; }
+    }
+  }
+  let dm = text.match(/(20\d{2})[\/年.\-](\d{1,2})[\/月.\-](\d{1,2})/);
+  if (dm) {
+    result.date = `${dm[1]}-${String(dm[2]).padStart(2,'0')}-${String(dm[3]).padStart(2,'0')}`;
+    result.confidence += 0.15;
+  } else {
+    dm = text.match(/(\d{1,2})[\/月.\-](\d{1,2})\s*(?:日)?/);
+    if (dm) {
+      const y = new Date().getFullYear();
+      result.date = `${y}-${String(dm[1]).padStart(2,'0')}-${String(dm[2]).padStart(2,'0')}`;
+      result.confidence += 0.1;
+    }
+  }
+  const rules = [
+    [/美團|美团|外賣|外卖|餐廳|餐厅|飲食|餐饮|餐飲|星巴克|麥當勞|麦当劳|肯德基|海底撈/i, '餐飲'],
+    [/滴滴|uber|地鐵|地铁|公交|巴士|計程車|出租车|加油|停車|停车|車費|车费|交通|機票|机票|高鐵|高铁/i, '交通'],
+    [/淘寶|淘宝|天貓|天猫|京東|京东|拼多多|蝦皮|shopee|購物|购物|超市|便利店/i, '淘寶'],
+    [/電話|电话|手機費|手机费|話費|话费|中國移動|中国移动|聯通|联通|電信|电信/i, '電話費'],
+    [/水費|水费|煤氣|煤气|物業|物业|房租|租金|居住/i, '居住'],
+    [/電費|电费/i, '電費'],
+    [/上網|上网|寬頻|宽频|Wi-?Fi|網絡|网络/i, '上網費'],
+    [/保險|保险/i, '保險費'],
+    [/醫院|医院|診所|诊所|藥|药|醫療|医疗/i, '醫療'],
+    [/電影|电影|遊戲|游戏|娛樂|娱乐|Netflix|Spotify|YouTube/i, '娛樂'],
+    [/母嬰|母婴|奶粉|尿布/i, '母嬰'],
+    [/學貸|学贷|學費|学费|貸款|贷款/i, '學貸'],
+    [/薪資|工资|工資|薪水|出糧|出粮/i, '薪資'],
+    [/信用卡.*還|还.*信用卡|還款|还款/i, '信用卡還款'],
+    [/生活費|生活费/i, '生活費']
+  ];
+  for (const [re, cat] of rules) {
+    if (re.test(text)) { result.category = cat; result.confidence += 0.25; break; }
+  }
+  if (result.type === 'income' && /薪|粮|糧|工资|工資/.test(text)) result.category = '薪資';
+  if (result.amount) result.confidence += 0.1;
+  result.confidence = Math.min(1, result.confidence);
+  return result.amount ? result : null;
+}
+
+let _notifParsed = null;
+function openNotifModal() {
+  _notifParsed = null;
+  const ta = $('#notif-text');
+  if (ta) ta.value = '';
+  const prev = $('#notif-preview');
+  if (prev) { prev.classList.add('hidden'); prev.innerHTML = ''; }
+  const applyBtn = $('#btn-notif-apply');
+  if (applyBtn) applyBtn.disabled = true;
+  $('#notif-modal-overlay')?.classList.remove('hidden');
+  setTimeout(() => ta && ta.focus(), 120);
+}
+function closeNotifModal() {
+  $('#notif-modal-overlay')?.classList.add('hidden');
+  _notifParsed = null;
+}
+function renderNotifPreview(p) {
+  const prev = $('#notif-preview');
+  const applyBtn = $('#btn-notif-apply');
+  if (!prev) return;
+  if (!p) {
+    prev.classList.remove('hidden');
+    prev.innerHTML = '<div style="color:var(--expense);font-weight:700">無法辨識金額，請檢查通知內容或手動輸入。</div>';
+    if (applyBtn) applyBtn.disabled = true;
+    _notifParsed = null;
+    return;
+  }
+  _notifParsed = p;
+  const typeLabel = p.type === 'income' ? '收入' : '支出';
+  const typeCls = p.type === 'income' ? 'income' : 'expense';
+  prev.classList.remove('hidden');
+  prev.innerHTML = `
+    <div class="np-row"><span class="np-label">類型</span><span class="np-val ${typeCls}">${typeLabel}</span></div>
+    <div class="np-row"><span class="np-label">金額</span><span class="np-val ${typeCls}">${p.currency} ${formatMoney(p.amount)}</span></div>
+    <div class="np-row"><span class="np-label">分類</span><span class="np-val">${catIcon(p.category)} ${escapeHtml(p.category)}</span></div>
+    <div class="np-row"><span class="np-label">日期</span><span class="np-val">${escapeHtml(p.date || '今天')}</span></div>
+    <div class="np-row"><span class="np-label">備註</span><span class="np-val" style="font-weight:550;font-size:0.8rem">${escapeHtml(p.note || '')}</span></div>`;
+  if (applyBtn) applyBtn.disabled = false;
+}
+function handleNotifParse() {
+  const t = ($('#notif-text')?.value || '').trim();
+  if (!t) { toast('請先貼上通知內容', 'err'); return; }
+  renderNotifPreview(parsePaymentNotification(t));
+}
+async function handleNotifPaste() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) {
+      if ($('#notif-text')) $('#notif-text').value = t;
+      renderNotifPreview(parsePaymentNotification(t));
+      toast('已從剪貼簿貼上', 'ok');
+    } else toast('剪貼簿是空的', 'err');
+  } catch (_) {
+    toast('無法讀取剪貼簿，請手動貼上', 'err');
+    $('#notif-text')?.focus();
+  }
+}
+function applyNotifToForm() {
+  const p = _notifParsed;
+  if (!p || !p.amount) return;
+  closeNotifModal();
+  openAddModal();
+  setTimeout(() => {
+    currentType = p.type === 'income' ? 'income' : 'expense';
+    $$('#record-form .type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === currentType));
+    if ($('#amount')) $('#amount').value = p.amount;
+    if ($('#currency')) $('#currency').value = p.currency || 'MOP';
+    if (p.date && $('#date')) $('#date').value = p.date;
+    if ($('#note')) $('#note').value = p.note || '';
+    populateCategorySelect(p.category);
+    setCategoryValue(p.category);
+    toast('已填入，請確認後儲存', 'ok');
+  }, 80);
+}
+
 
 /** 將分類更名同步到紀錄、預算、模板、加總偏好 */
 function renameCategoryEverywhere(oldName, newName) {
@@ -6419,102 +6700,7 @@ function renderYearTags() {
 }
 
 
-const MONTHLY_SAVE_BASE = 10000; // 每月固定存款目標
-
-/**
- * 計算指定年份各月「存款／私人存款」計畫（無需獨立戶口）
- * 規則：可用 = 收入 − 實際支出
- *   ≥ 10000 → 存款 10000，超額進私人池
- *   < 10000 → 本月能出的 + 從私人池補（池不足則能補多少算多少）
- * @returns {{ months: Array, privatePool: number, yearDeposit: number }}
- */
-function calcYearSavePlan(year) {
-  const monthsInc = Array(12).fill(0);
-  const monthsExp = Array(12).fill(0);
-  const monthsSav = Array(12).fill(0);
-  const monthsActual = Array(12).fill(0);
-  const yPrefix = String(year);
-  (records || []).forEach(r => {
-    if (!r || !r.date) return;
-    if (String(r.date).slice(0, 4) !== yPrefix) return;
-    if (isTransfer(r) || isCollectReceivable(r)) return;
-    const m = new Date(r.date).getMonth();
-    if (isNaN(m) || m < 0 || m > 11) return;
-    if (isInterest(r) || isPositiveAdjustment(r)) {
-      monthsInc[m] += toMOP(r.amount, r.currency);
-      return;
-    }
-    if (isAdjustment(r)) return;
-    if (isSavings(r)) {
-      monthsSav[m] += toMOP(r.amount, r.currency);
-      return;
-    }
-    if (isExcludeConsumption(r)) {
-      if (isAdvance(r)) {
-        const selfAmt = toMOP(r.selfAmount != null ? r.selfAmount : 0, r.currency);
-        if (selfAmt > 0) {
-          const payAcc = findAccountById(r.accountId);
-          if (!(payAcc && payAcc.type === '信用卡')) monthsActual[m] += selfAmt;
-        }
-      } else if (r.type === 'expense' && !isRepayment(r) && !isCreditCardPurchase(r)) {
-        monthsActual[m] += toMOP(r.amount, r.currency);
-      }
-      return;
-    }
-    if (isAdvance(r)) {
-      const selfAmt = toMOP(r.selfAmount != null ? r.selfAmount : 0, r.currency);
-      if (selfAmt > 0) {
-        monthsExp[m] += selfAmt;
-        const payAcc = accounts.find(a => a.id === r.accountId);
-        if (!(payAcc && payAcc.type === '信用卡')) monthsActual[m] += selfAmt;
-      }
-      return;
-    }
-    const amt = toMOP(r.amount, r.currency);
-    if (r.type === 'income') monthsInc[m] += amt;
-    else if (isRepayment(r)) monthsActual[m] += amt;
-    else if (r.type === 'expense') {
-      monthsExp[m] += amt;
-      if (!isCreditCardPurchase(r)) monthsActual[m] += amt;
-    }
-  });
-
-  let privatePool = 0;
-  let yearDeposit = 0;
-  const months = [];
-  for (let m = 0; m < 12; m++) {
-    const hasData = !!(monthsInc[m] || monthsExp[m] || monthsSav[m] || monthsActual[m]);
-    const bal = monthsInc[m] - monthsActual[m] - monthsSav[m];
-    const available = monthsInc[m] - monthsActual[m];
-    let deposit = 0;
-    if (hasData) {
-      if (available >= MONTHLY_SAVE_BASE) {
-        deposit = MONTHLY_SAVE_BASE;
-        privatePool += (available - MONTHLY_SAVE_BASE);
-      } else {
-        const fromMonth = Math.max(0, available);
-        const shortfall = MONTHLY_SAVE_BASE - fromMonth;
-        const fromPool = Math.min(shortfall, Math.max(0, privatePool));
-        privatePool -= fromPool;
-        deposit = fromMonth + fromPool;
-      }
-      yearDeposit += deposit;
-    }
-    months.push({
-      m, hasData,
-      income: monthsInc[m],
-      expense: monthsExp[m],
-      savings: monthsSav[m],
-      actual: monthsActual[m],
-      bal, available, deposit,
-      privatePool
-    });
-  }
-  return { months, privatePool, yearDeposit, monthsInc, monthsExp, monthsSav, monthsActual };
-}
-
 function renderYearly() {
-
   $('#current-year-label').textContent = `${currentYear}年`;
   selectedYearCategory = null;
   const yearRecs = getYearRecords();
@@ -6573,7 +6759,7 @@ function renderYearly() {
   });
   $('#year-income').textContent = money('MOP', income);
   $('#year-expense').textContent = money('MOP', consumption);
-  // 年度現金流結餘：收入 − 實際支出 − 存錢（與各月明細一致）
+  // 年度結餘：收入 − 實際支出 − 存錢（與各月明細一致）
   const yearActual = monthsActual.reduce((s, v) => s + v, 0);
   $('#year-balance').textContent = money('MOP', income - yearActual - savings);
 
@@ -6618,49 +6804,43 @@ function renderYearly() {
 
   const listEl = $('#yearly-months-list');
   let rows = '';
-  const plan = calcYearSavePlan(currentYear);
   let sumInc = 0, sumExp = 0, sumSav = 0, sumActual = 0, sumDeposit = 0;
-  plan.months.forEach(row => {
-    if (!row.hasData) return;
-    const balCls = row.bal > 0 ? 'positive' : row.bal < 0 ? 'negative' : '';
-    const depCls = row.deposit > 0 ? 'inc' : '';
-    const poolCls = row.privatePool > 0 ? 'inc' : '';
-    sumInc += row.income;
-    sumExp += row.expense;
-    sumSav += row.savings;
-    sumActual += row.actual;
-    sumDeposit += row.deposit;
-    const privateCell = row.privatePool > 0
-      ? `<td class="${poolCls}">${formatMoney(row.privatePool)}</td>`
-      : `<td class="account-meta">—</td>`;
+  const MONTHLY_SAVE_BASE = 10000; // 每月存款基準
+  for (let m = 0; m < 12; m++) {
+    if (!monthsInc[m] && !monthsExp[m] && !monthsSav[m] && !monthsActual[m]) continue;
+    // 結餘＝收入 − 實際支出 − 存錢（實際支出＝非刷卡支出＋還款）；表上不顯示存錢欄
+    const bal = monthsInc[m] - monthsActual[m] - monthsSav[m];
+    const deposit = bal + MONTHLY_SAVE_BASE; // 存款 = 結餘 + 10000
+    const balCls = bal > 0 ? 'positive' : bal < 0 ? 'negative' : '';
+    const depCls = deposit > 0 ? 'inc' : deposit < 0 ? 'exp' : '';
+    sumInc += monthsInc[m];
+    sumExp += monthsExp[m];
+    sumSav += monthsSav[m];
+    sumActual += monthsActual[m];
+    sumDeposit += deposit;
     rows += `<tr>
-      <td><span class="month-full">${currentYear}年${row.m + 1}月</span><span class="month-short">${row.m + 1}月</span></td>
-      <td class="inc">＋${formatMoney(row.income)}</td>
-      <td class="exp">−${formatMoney(row.expense)}</td>
-      <td class="bal ${balCls}">${formatMoney(row.bal)}</td>
-      <td class="${depCls}">${formatMoney(row.deposit)}</td>
-      ${privateCell}
+      <td><span class="month-full">${currentYear}年${m + 1}月</span><span class="month-short">${m + 1}月</span></td>
+      <td class="inc">＋${formatMoney(monthsInc[m])}</td>
+      <td class="exp">−${formatMoney(monthsExp[m])}</td>
+      <td class="bal ${balCls}">${formatMoney(bal)}</td>
+      <td class="${depCls}">${formatMoney(deposit)}</td>
     </tr>`;
-  });
+  }
   if (!rows) {
     listEl.innerHTML = '<div class="empty-hint">本年尚無紀錄</div>';
   } else {
     const totalBal = sumInc - sumActual - sumSav;
     const totalBalCls = totalBal > 0 ? 'positive' : totalBal < 0 ? 'negative' : '';
-    const totalDepCls = sumDeposit > 0 ? 'inc' : '';
-    const totalPrivateCell = plan.privatePool > 0
-      ? `<td class="inc">${formatMoney(plan.privatePool)}</td>`
-      : `<td class="account-meta">—</td>`;
+    const totalDepCls = sumDeposit > 0 ? 'inc' : sumDeposit < 0 ? 'exp' : '';
     rows += `<tr class="month-table-total">
       <td>總計</td>
       <td class="inc">＋${formatMoney(sumInc)}</td>
       <td class="exp">−${formatMoney(sumExp)}</td>
       <td class="bal ${totalBalCls}">${formatMoney(totalBal)}</td>
       <td class="${totalDepCls}">${formatMoney(sumDeposit)}</td>
-      ${totalPrivateCell}
     </tr>`;
     listEl.innerHTML = `<div class="table-wrap"><table class="month-table">
-      <thead><tr><th>月份</th><th>收入</th><th>消費支出</th><th>現金流結餘</th><th>存款</th><th>私人存款</th></tr></thead>
+      <thead><tr><th>月份</th><th>收入</th><th>消費支出</th><th>結餘</th><th>存款</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
   }
@@ -7665,6 +7845,8 @@ function handleQuickAddAction(kind) {
     openTransferModal();
   } else if (kind === 'savings') {
     openSavingsModal();
+  } else if (kind === 'notif') {
+    openNotifModal();
   }
 }
 
@@ -7909,15 +8091,16 @@ function handleRecordSubmit(e) {
     setPref('lastCurrency', currency);
     const expandDate = String(rec.date || '').slice(0, 10) || null;
     closeModal();
+    if (rec && rec.category) bumpCategoryUsage(rec.category);
     toast(oldAdv ? '已更新代墊' : '已新增代墊', 'ok');
     _pendingExpandDate = expandDate;
+    // 對齊月份並回到本月紀錄
     if (expandDate && expandDate.length >= 7) {
       const [yy, mm] = expandDate.split('-').map(Number);
       if (yy) currentYear = yy;
       if (mm) currentMonth = mm - 1;
     }
-    // 新增／編輯後留在當前頁，不強制跳回記帳頁
-    switchPage(currentPage || 'monthly');
+    switchPage('monthly');
     return;
   }
 
@@ -8001,6 +8184,7 @@ function handleRecordSubmit(e) {
   if (record.currency) setPref('lastCurrency', record.currency);
   const expandDate = String(record.date || '').slice(0, 10) || null;
   closeModal();
+  if (record && record.category) bumpCategoryUsage(record.category);
   toast(old ? '已更新紀錄' : '已新增紀錄', 'ok');
   _pendingExpandDate = expandDate;
   if (expandDate && expandDate.length >= 7) {
@@ -8008,8 +8192,7 @@ function handleRecordSubmit(e) {
     if (yy) currentYear = yy;
     if (mm) currentMonth = mm - 1;
   }
-  // 新增／編輯後留在當前頁，不強制跳回記帳頁
-  switchPage(currentPage || 'monthly');
+  switchPage('monthly');
 }
 
 function deleteRecord(id) {
@@ -9175,35 +9358,6 @@ function renderAssets() {
   }
   if ($('#liab-section-total')) $('#liab-section-total').textContent = money('MOP', totalLiab);
 
-  // 本月存款／私人存款（與年份分析同一套自動池邏輯，無需獨立戶口）
-  try {
-    const now = new Date();
-    const plan = calcYearSavePlan(now.getFullYear());
-    const curM = now.getMonth();
-    const curRow = plan.months[curM];
-    const monthSaveEl = $('#assets-month-save');
-    const privateEl = $('#assets-private-save');
-    if (monthSaveEl) {
-      const d = curRow && curRow.hasData ? curRow.deposit : 0;
-      monthSaveEl.textContent = money('MOP', d);
-      const card = monthSaveEl.closest('.card');
-      if (card) {
-        card.classList.toggle('warn-negative', d > 0 && d < MONTHLY_SAVE_BASE);
-        card.classList.toggle('highlight', d >= MONTHLY_SAVE_BASE);
-      }
-    }
-    if (privateEl) {
-      // 取「截至本月」的池餘額：跑到本月為止
-      let poolUntilNow = 0;
-      for (let i = 0; i <= curM; i++) {
-        if (plan.months[i] && plan.months[i].hasData) poolUntilNow = plan.months[i].privatePool;
-      }
-      privateEl.textContent = poolUntilNow > 0 ? money('MOP', poolUntilNow) : '—';
-    }
-  } catch (err) {
-    console.error('assets save plan:', err);
-  }
-
   // 分布：強積金 / 銀行 / 其他（不含信用卡）
   const chartItems = [
     { label: '🏛️ 強積金', value: mpfTotal },
@@ -10053,6 +10207,18 @@ function init() {
   });
   $$('#quick-add-overlay .quick-add-btn').forEach(btn => {
     btn.addEventListener('click', () => handleQuickAddAction(btn.dataset.qa));
+  });
+  // 從通知記帳
+  $('#btn-close-notif')?.addEventListener('click', closeNotifModal);
+  $('#btn-cancel-notif')?.addEventListener('click', closeNotifModal);
+  $('#notif-modal-overlay')?.addEventListener('click', e => {
+    if (e.target.id === 'notif-modal-overlay') closeNotifModal();
+  });
+  $('#btn-notif-paste')?.addEventListener('click', handleNotifPaste);
+  $('#btn-notif-parse')?.addEventListener('click', handleNotifParse);
+  $('#btn-notif-apply')?.addEventListener('click', applyNotifToForm);
+  $('#notif-text')?.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); handleNotifParse(); }
   });
   $('#btn-close-modal').addEventListener('click', closeModal);
   $('#btn-cancel').addEventListener('click', closeModal);
