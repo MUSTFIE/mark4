@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+ <title>記帳本</title>
+ <meta name="theme-color" content="#4F46E5">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+ <meta name="mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-title" content="記帳本">
+ <!-- manifest omitted in single-file build -->
+ <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiB2aWV3Qm94PSIwIDAgMTkyIDE5MiI+CiAgPHJlY3Qgd2lkdGg9IjE5MiIgaGVpZ2h0PSIxOTIiIHJ4PSI0MCIgZmlsbD0iIzAwN2FmZiIvPgogIDx0ZXh0IHg9Ijk2IiB5PSIxMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTAwIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiPvCfkrA8L3RleHQ+Cjwvc3ZnPg==">
+ <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiB2aWV3Qm94PSIwIDAgMTkyIDE5MiI+CiAgPHJlY3Qgd2lkdGg9IjE5MiIgaGVpZ2h0PSIxOTIiIHJ4PSI0MCIgZmlsbD0iIzAwN2FmZiIvPgogIDx0ZXh0IHg9Ijk2IiB5PSIxMjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtc2l6ZT0iMTAwIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLHNhbnMtc2VyaWYiPvCfkrA8L3RleHQ+Cjwvc3ZnPg==">
+ <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+ <div class="app">
+ <div id="offline-banner" class="offline-banner hidden">目前離線，變更先保存在本機，連線後自動同步</div>
+ <header>
+ <h1>💰 記帳本 <span id="sync-status" class="sync-status" title=""></span></h1>
+ <div class="header-actions">
+ <button type="button" id="btn-auth" class="btn page-only hidden" data-page="monthly" title="登入">👤</button>
+ <button type="button" id="btn-settings-monthly" class="btn page-only" data-page="monthly" title="設定">⚙️</button>
+ <button type="button" id="btn-transfer" class="btn page-only hidden" data-page="assets">⇄ 轉帳</button>
+ <button type="button" id="btn-repay" class="btn page-only hidden" data-page="assets">💳 還款</button>
+ <button type="button" id="btn-collect" class="btn page-only hidden" data-page="assets">📥 收回</button>
+ <button type="button" id="btn-settings-assets" class="btn page-only hidden" data-page="assets" title="設定">⚙️</button>
+ <!-- kept for JS compatibility, hidden; opened via settings menus -->
+ <button type="button" id="btn-export" class="hidden" aria-hidden="true"></button>
+ <button type="button" id="btn-rates" class="hidden" aria-hidden="true"></button>
+ <button type="button" id="btn-add-account" class="hidden" aria-hidden="true"></button>
+ <button type="button" id="btn-add-mpf-account" class="hidden" aria-hidden="true"></button>
+ <button type="button" id="btn-add-liability" class="hidden" aria-hidden="true"></button>
+ </div>
+ </header>
+
+ <div id="page-monthly" class="page active">
+ <div class="month-nav">
+ <button type="button" id="btn-prev-month" class="btn-icon">‹</button>
+ <h2 id="current-month-label">2026年8月</h2>
+ <button type="button" id="btn-next-month" class="btn-icon">›</button>
+ </div>
+ <div class="summary-cards summary-monthly">
+ <div class="card income summary-clickable" id="card-summary-income" role="button" tabindex="0" title="點擊查看收入明細">
+ <div class="label">收入</div>
+ <div class="value" id="summary-income">0</div>
+ </div>
+ <div class="card expense summary-clickable" id="card-summary-expense" role="button" tabindex="0" title="點擊查看消費支出明細">
+ <div class="label">消費支出</div>
+ <div class="value" id="summary-expense">0</div>
+ </div>
+ <div class="card expense summary-clickable" id="card-summary-expense-all" role="button" tabindex="0" title="點擊查看實際支出明細">
+ <div class="label">實際支出</div>
+ <div class="value" id="summary-expense-all">0</div>
+ </div>
+ <div class="card balance">
+ <div class="label">結餘</div>
+ <div class="value" id="summary-balance">0</div>
+ </div>
+ <div class="card balance">
+ <div class="label">現金流結餘</div>
+ <div class="value" id="summary-cashflow">0</div>
+ </div>
+ </div>
+ <p class="summary-hint">點擊收入／消費支出／實際支出可查看明細　｜　結餘＝收入−消費支出−存錢　｜　現金流結餘＝收入−實際支出−存錢</p>
+ <div class="page-actions">
+ <button type="button" id="btn-add" class="btn primary">＋ 新增</button>
+ <button type="button" id="btn-copy-last" class="btn btn-copy-last" title="複製上筆">📋 上筆</button>
+ </div>
+ <div id="templates-bar" class="templates-bar" aria-label="常用紀錄"></div>
+ <div class="stack-col">
+ <section class="records-section">
+ <div class="section-header">
+ <h3>本月紀錄</h3>
+ <div class="section-header-actions">
+ <button type="button" id="btn-expand-all-days" class="btn btn-sm btn-expand-all" title="展開全部日期">展開全部</button>
+ <button type="button" id="btn-collapse-all-days" class="btn btn-sm btn-expand-all" title="全部收合">全部收合</button>
+ <button type="button" id="btn-toggle-filter" class="btn btn-sm">篩選</button>
+ </div>
+ </div>
+ <div id="filter-chips" class="filter-chips" aria-label="快速篩選"></div>
+ <div id="filter-panel" class="filter-panel hidden">
+ <div class="filter-row">
+ <label>類型</label>
+ <select id="filter-type">
+ <option value="">全部</option>
+ <option value="income">收入</option>
+ <option value="expense">支出</option>
+ </select>
+ </div>
+ <div class="filter-row">
+ <label>分類</label>
+ <select id="filter-category"><option value="">全部</option></select>
+ </div>
+ <div class="filter-row">
+ <label>戶口</label>
+ <select id="filter-account"><option value="">全部</option></select>
+ </div>
+ <div class="filter-row">
+ <label>貨幣</label>
+ <select id="filter-currency">
+ <option value="">全部</option>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ </div>
+ <div class="filter-actions">
+ <button type="button" id="btn-filter-reset" class="btn btn-sm">清除</button>
+ <button type="button" id="btn-filter-apply" class="btn btn-sm primary">套用</button>
+ </div>
+ </div>
+ <div id="records-list"></div>
+ <div id="no-records" class="empty-hint">📝 本月尚無紀錄<br><span style="font-size:0.8em;opacity:.85">點下方「＋」開始記第一筆</span></div>
+ </section>
+ </div>
+ </div>
+
+ <div id="page-analysis" class="page">
+ <div class="sub-tabs">
+ <button type="button" class="sub-tab active" data-sub="month">月份</button>
+ <button type="button" class="sub-tab" data-sub="year">年份</button>
+ <button type="button" class="sub-tab" data-sub="assets">資產</button>
+ </div>
+ <div id="analysis-month" class="analysis-panel active">
+ <div class="month-nav">
+ <button type="button" id="btn-prev-month-analysis" class="btn-icon">‹</button>
+ <h2 id="analysis-month-label">2026年8月</h2>
+ <button type="button" id="btn-next-month-analysis" class="btn-icon">›</button>
+ </div>
+
+ <div class="summary-cards summary-analysis-month">
+ <div class="card">
+ <div class="label">日均消費</div>
+ <div class="value" id="analysis-daily-avg">MOP 0</div>
+ </div>
+ <div class="card expense">
+ <div class="label">本月消費</div>
+ <div class="value" id="analysis-month-consumption">MOP 0</div>
+ </div>
+ </div>
+ <div id="mom-compare" class="mom-compare" aria-label="本月與上月對比"></div>
+ <section class="chart-section cc-spend-section" id="cc-spend-section">
+ <div class="section-header">
+ <h3>💳 本月信用卡消費</h3>
+ <span class="section-header-total" id="cc-spend-total">MOP 0</span>
+ </div>
+ <div id="cc-spend-list" class="cc-spend-list"></div>
+ <div id="no-cc-spend" class="empty-hint" style="display:none">本月尚無信用卡消費</div>
+ </section>
+ <section class="chart-section">
+ <h3>本月消費支出分類</h3>
+ <div id="categoryDonut" class="donut-wrap"></div>
+ <div id="categoryBars" class="bar-list" style="margin-top:12px"></div>
+ <div id="no-chart-data" class="empty-hint" style="display:none">本月尚無支出資料</div>
+ </section>
+ <section class="chart-section" id="custom-cat-sum-section">
+ <h3>自訂支出加總（勾選要合計的分類）</h3>
+ <div id="custom-cat-sum"></div>
+ <div id="custom-cat-records" class="custom-cat-records"></div>
+ </section>
+ </div>
+ <div id="analysis-year" class="analysis-panel">
+ <div class="month-nav">
+ <button type="button" id="btn-prev-year" class="btn-icon">‹</button>
+ <h2 id="current-year-label">2026年</h2>
+ <button type="button" id="btn-next-year" class="btn-icon">›</button>
+ </div>
+ <div class="summary-cards summary-stackable">
+ <div class="card income"><div class="label">年度收入</div><div class="value" id="year-income">MOP 0</div></div>
+ <div class="card expense"><div class="label">年度消費支出</div><div class="value" id="year-expense">MOP 0</div></div>
+ <div class="card balance summary-bottom"><div class="label">年度現金流結餘</div><div class="value" id="year-balance">MOP 0</div></div>
+ </div>
+ <section class="records-section">
+ <h3>各月明細</h3>
+ <div id="yearly-months-list"></div>
+ </section>
+ <section class="chart-section">
+ <h3>年度消費支出分類</h3>
+ <p class="field-hint" style="margin-bottom:10px">點選分類可查看該分類全年支出流水</p>
+ <div id="yearlyCategoryBars" class="bar-list"></div>
+ <div id="no-year-cat-data" class="empty-hint" style="display:none">本年尚無支出</div>
+ <div id="year-cat-detail" class="custom-cat-records"></div>
+ </section>
+ <section class="chart-section" id="year-custom-cat-sum-section">
+ <h3>自訂支出加總（勾選要合計的分類）</h3>
+ <div id="year-custom-cat-sum"></div>
+ </section>
+ <section class="chart-section" id="year-tags-section">
+ <h3>🏷️ 標籤統計（點選查看流水）</h3>
+ <p class="field-hint" style="margin-bottom:10px">從記帳備註或標籤欄的 #標籤 自動彙整，可跨分類統計專案支出</p>
+ <div id="year-tags-list" class="cat-sum-chips"></div>
+ <div id="year-tag-detail" class="custom-cat-records"></div>
+ <div id="no-year-tags" class="empty-hint" style="display:none">本年尚無標籤</div>
+ </section>
+ </div>
+
+ <div id="analysis-assets" class="analysis-panel">
+ <div class="month-nav">
+ <button type="button" id="btn-prev-year-assets" class="btn-icon">‹</button>
+ <h2 id="assets-history-year-label">2026年</h2>
+ <button type="button" id="btn-next-year-assets" class="btn-icon">›</button>
+ </div>
+ <p class="summary-hint" style="margin-bottom:12px">各月數字為該月最後一天的估計值（由目前餘額倒推當月之後的流水）。強積金取該月或之前最近一次結餘紀錄。</p>
+ <div class="summary-cards summary-stackable" style="margin-bottom:12px">
+ <div class="card balance"><div class="label">最新總存款</div><div class="value" id="ah-latest-deposit">MOP 0</div></div>
+ <div class="card income"><div class="label">最新總資產</div><div class="value" id="ah-latest-gross">MOP 0</div></div>
+ <div class="card balance summary-bottom"><div class="label">最新淨資產</div><div class="value" id="ah-latest-net">MOP 0</div></div>
+ </div>
+ <section class="records-section">
+ <h3>各月資產比較</h3>
+ <div class="table-wrap">
+ <table class="assets-history-table" id="assets-history-table">
+ <thead>
+ <tr><th>月份</th><th>總存款</th><th>較上月</th><th>淨資產</th><th>較上月</th></tr>
+ </thead>
+ <tbody id="assets-history-body"></tbody>
+ </table>
+ </div>
+ <div id="no-assets-history" class="empty-hint" style="display:none">尚無可比較的月份資料</div>
+ </section>
+ </div>
+ </div>
+
+ <div id="page-budget" class="page">
+ <div class="month-nav">
+ <button type="button" id="btn-prev-month-budget" class="btn-icon">‹</button>
+ <h2 id="budget-month-label">2026年8月</h2>
+ <button type="button" id="btn-next-month-budget" class="btn-icon">›</button>
+ </div>
+
+ <section class="budget-section" id="budget-panel">
+ <div class="section-header">
+ <h3>月預算</h3>
+ <button type="button" id="btn-save-budget" class="btn btn-sm primary">儲存</button>
+ </div>
+ <div class="budget-amount-row">
+ <label for="budget-amount-input">預算金額 (MOP)</label>
+ <input type="number" id="budget-amount-input" min="0" step="1" placeholder="例如 10000">
+ </div>
+ <button type="button" id="btn-toggle-budget-cats" class="budget-cats-toggle" aria-expanded="false">
+ <span class="budget-cats-toggle-label">納入預算的支出類型</span>
+ <span id="budget-cats-summary" class="budget-cats-summary"></span>
+ <span class="sec-chevron">▸</span>
+ </button>
+ <div id="budget-cats-wrap" class="budget-cats-wrap collapsed">
+ <div id="budget-cats" class="budget-cats"></div>
+ <p class="budget-hint">未勾選任何分類時，所有消費支出皆計入預算</p>
+ </div>
+ </section>
+
+ <div class="summary-cards summary-analysis-month">
+ <div class="card expense">
+ <div class="label">已用預算</div>
+ <div class="value" id="analysis-budget-used">MOP 0</div>
+ </div>
+ <div class="card balance">
+ <div class="label">預算餘下</div>
+ <div class="value" id="analysis-budget-remain">MOP 0</div>
+ </div>
+ <div class="card">
+ <div class="label">預算進度</div>
+ <div class="value" id="analysis-budget-pct">—</div>
+ </div>
+ <div class="card">
+ <div class="label">日均消費</div>
+ <div class="value" id="budget-daily-avg">MOP 0</div>
+ </div>
+ </div>
+ <div class="budget-progress-bar" title="預算使用進度">
+ <div id="analysis-budget-bar-fill" class="budget-progress-fill"></div>
+ </div>
+
+ <section class="savings-goal-section" id="savings-goal-panel">
+ <div class="section-header">
+ <h3>🐷 存錢目標</h3>
+ <button type="button" id="btn-add-savings-goal" class="btn btn-sm primary">＋ 目標</button>
+ </div>
+ <p class="savings-goal-hint" style="margin-bottom:8px">
+ <div id="savings-goals-list" class="goal-list"></div>
+ <div id="no-savings-goals" class="empty-hint">🐷 尚未設定存錢目標<br><span style="font-size:0.8em;opacity:.85">設定目標後，存錢會自動累計進度</span></div>
+ <div class="summary-cards summary-analysis-month" style="margin-top:12px;margin-bottom:0">
+ <div class="card balance">
+ <div class="label">本月已存</div>
+ <div class="value" id="savings-goal-saved">MOP 0</div>
+ </div>
+ <div class="card">
+ <div class="label">本年累計</div>
+ <div class="value" id="budget-savings-year">MOP 0</div>
+ </div>
+ </div>
+ </section>
+
+ <!-- 存錢目標 Modal -->
+ <div id="savings-goal-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="savings-goal-modal-title">新增存錢目標</h3>
+ <button type="button" id="btn-close-savings-goal" class="btn-icon">×</button>
+ </div>
+ <form id="savings-goal-form">
+ <input type="hidden" id="savings-goal-edit-id">
+ <div class="form-row">
+ <label for="sg-name">名稱</label>
+ <input type="text" id="sg-name" placeholder="例如：旅遊、緊急預備金、換機" required>
+ </div>
+ <div class="form-row">
+ <label for="sg-target">目標金額 (MOP)</label>
+ <input type="number" id="sg-target" min="1" step="1" placeholder="例如 10000" required>
+ </div>
+ <div class="form-row">
+ <label for="sg-deadline">期限（選填）</label>
+ <input type="date" id="sg-deadline">
+ </div>
+ <div class="form-row">
+ <label for="sg-note">備註</label>
+ <input type="text" id="sg-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-savings-goal" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <section class="savings-section records-section">
+ <div class="section-header">
+ <h3>🐷 全年存錢紀錄</h3>
+ <button type="button" id="btn-savings-budget" class="btn btn-sm primary">＋ 存錢</button>
+ </div>
+ <div class="savings-summary-cards">
+ <div class="card balance">
+ <div class="label">本年存錢</div>
+ <div class="value" id="budget-savings-total">MOP 0</div>
+ </div>
+ </div>
+ <div id="budget-savings-list" class="savings-list"></div>
+ <div id="budget-no-savings" class="empty-hint">本年尚無存錢紀錄</div>
+ </section>
+ </div>
+
+ <div id="page-assets" class="page">
+ <div class="assets-overview">
+  <div class="assets-hero card balance">
+<p>
+  <span class="label">總存款：</span>
+  <span class="value" id="assets-deposit">MOP 0</span>
+</p>
+  </div>
+  <div class="summary-cards summary-assets-secondary">
+   <div class="card income"><div class="label">總資產</div><div class="value" id="assets-gross">0</div></div>
+   <div class="card balance"><div class="label">淨資產</div><div class="value" id="assets-net">0</div></div>
+  </div>
+  <!-- assets-liability kept for JS updates (hidden) -->
+  <div id="assets-liability" class="hidden" aria-hidden="true">MOP 0</div>
+ </div>
+ <section class="records-section collapsible-section" id="section-bank">
+ <div class="section-collapse-header" data-section="bank" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 銀行戶口</span>
+ <span class="section-header-total" id="bank-section-total">MOP 0</span>
+ </div>
+ <div class="section-summary">
+ <div class="summary-cards currency-three currency-three-compact">
+ <div class="card balance"><div class="label">MOP</div><div class="value" id="bank-mop">0</div></div>
+ <div class="card balance"><div class="label">HKD</div><div class="value" id="bank-hkd">0</div></div>
+ <div class="card balance"><div class="label">CNY</div><div class="value" id="bank-cny">0</div></div>
+ </div>
+ </div>
+ <div class="section-collapse-body">
+ <div id="accounts-bank-list" class="accounts-grid"></div>
+ <div id="no-bank-accounts" class="empty-hint">🏦 尚未新增銀行戶口<br><span style="font-size:0.8em;opacity:.85">到設定新增銀行戶口</span></div>
+ </div>
+ </section>
+ <section class="records-section collapsible-section" id="section-credit">
+ <div class="section-collapse-header" data-section="credit" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 信用卡</span>
+ <span class="section-header-total" id="credit-section-total">MOP 0</span>
+ </div>
+ <div class="section-summary">
+ <div class="summary-cards currency-three currency-three-compact">
+ <div class="card balance"><div class="label">欠款 MOP</div><div class="value" id="credit-mop">0</div></div>
+ <div class="card balance"><div class="label">欠款 HKD</div><div class="value" id="credit-hkd">0</div></div>
+ <div class="card balance"><div class="label">欠款 CNY</div><div class="value" id="credit-cny">0</div></div>
+ </div>
+ </div>
+ <div class="section-collapse-body">
+ <div id="accounts-credit-list" class="accounts-grid"></div>
+ <div id="no-credit-accounts" class="empty-hint">💳 尚未新增信用卡<br><span style="font-size:0.8em;opacity:.85">到設定新增信用卡</span></div>
+ </div>
+ </section>
+ <!-- legacy ids for JS compatibility (hidden) -->
+ <div id="accounts-by-type" class="hidden" aria-hidden="true"></div>
+ <div id="no-accounts" class="hidden" aria-hidden="true"></div>
+ <div id="net-mop" class="hidden" aria-hidden="true">0</div>
+ <div id="net-hkd" class="hidden" aria-hidden="true">0</div>
+ <div id="net-cny" class="hidden" aria-hidden="true">0</div>
+ <div id="net-total-mop" class="hidden" aria-hidden="true">MOP 0</div>
+ <section class="records-section collapsible-section" id="section-accounts">
+ <div class="section-collapse-header" data-section="accounts" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 投資／其他資產</span>
+ <span class="section-header-total" id="invest-section-total">MOP 0</span>
+ </div>
+ <div class="section-collapse-body">
+ <div id="accounts-invest-list" class="accounts-grid"></div>
+ <div id="no-invest-accounts" class="empty-hint">📈 尚無投資或其他資產戶口</div>
+ </div>
+ </section>
+ <section class="records-section collapsible-section" id="section-mpf">
+ <div class="section-collapse-header" data-section="mpf" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 強積金</span>
+ </div>
+ <div class="section-summary">
+ <div class="summary-cards mpf-summary">
+ <div class="card balance">
+ <div class="label">強積金總結餘</div>
+ <div class="value" id="mpf-total">HKD 0</div>
+ </div>
+ <div class="card balance">
+ <div class="label mpf-change-label-row">
+ <button type="button" id="btn-mpf-prev-month" class="btn-icon mpf-month-btn">‹</button>
+ <span id="mpf-change-month-label">本月漲跌</span>
+ <button type="button" id="btn-mpf-next-month" class="btn-icon mpf-month-btn">›</button>
+ </div>
+ <div class="value" id="mpf-month-change">HKD 0</div>
+ </div>
+ </div>
+ </div>
+ <div class="section-collapse-body">
+ <div id="mpf-accounts-list"></div>
+ <div id="no-mpf-accounts" class="empty-hint">尚未新增強積金戶口</div>
+ </div>
+ </section>
+ <section class="records-section collapsible-section" id="section-dist">
+ <div class="section-collapse-header" data-section="dist" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 資產分布</span>
+ </div>
+ <div class="section-collapse-body">
+ <div class="dist-blocks">
+ <div class="dist-block">
+ <div class="dist-block-title">強積金 / 銀行 / 其他（MOP）</div>
+ <div id="assetsAccountBars" class="bar-list"></div>
+ <div id="no-assets-data" class="empty-hint" style="display:none">尚無資料</div>
+ </div>
+ <div class="dist-block">
+ <div class="dist-block-title">依貨幣（折合 MOP）</div>
+ <div id="assetsCurrencyBars" class="bar-list"></div>
+ </div>
+ </div>
+ </div>
+ </section>
+ <section class="records-section collapsible-section" id="section-liabilities">
+ <div class="section-collapse-header" data-section="liabilities" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 扣減項</span>
+ <span class="section-header-total" id="liab-section-total">MOP 0</span>
+ </div>
+ <div class="section-collapse-body">
+ <div id="liabilities-list"></div>
+ <div id="no-liabilities" class="empty-hint">尚無扣減項</div>
+ </div>
+ </section>
+ <section class="records-section collapsible-section" id="section-otherAccounts">
+ <div class="section-collapse-header" data-section="otherAccounts" role="button" tabindex="0">
+ <span class="section-collapse-title"><span class="sec-chevron">▼</span> 其他（錢包／現金／應收）</span>
+ </div>
+ <div class="section-collapse-body">
+ <div id="accounts-other-list"></div>
+ <div id="no-other-accounts" class="empty-hint">尚無電子錢包、現金或應收帳款</div>
+ </div>
+ </section>
+ </div>
+
+ <nav class="bottom-nav">
+ <button type="button" class="nav-btn active" data-page="monthly"><span class="nav-icon">📝</span><span>記帳</span></button>
+ <button type="button" class="nav-btn" data-page="analysis"><span class="nav-icon">📊</span><span>分析</span></button>
+ <button type="button" class="nav-btn nav-add" id="nav-btn-add" aria-label="新增紀錄"><span class="nav-add-circle">＋</span><span>新增</span></button>
+ <button type="button" class="nav-btn" data-page="assets"><span class="nav-icon">💎</span><span>資產</span></button>
+ <button type="button" class="nav-btn" data-page="budget"><span class="nav-icon">🎯</span><span>預算</span></button>
+ </nav>
+ </div>
+
+ 
+ <!-- 長按＋快捷選單 -->
+ <div id="quick-add-overlay" class="quick-add-overlay hidden" role="dialog" aria-label="快捷新增">
+ <div class="quick-add-sheet">
+ <h3>快捷新增</h3>
+ <div class="quick-add-grid">
+ <button type="button" class="quick-add-btn qa-expense" data-qa="expense">支出</button>
+ <button type="button" class="quick-add-btn qa-income" data-qa="income">收入</button>
+ <button type="button" class="quick-add-btn qa-transfer" data-qa="transfer">轉帳</button>
+ <button type="button" class="quick-add-btn qa-savings" data-qa="savings">存錢</button>
+ </div>
+ <button type="button" class="quick-add-cancel" id="btn-quick-add-cancel">取消</button>
+ </div>
+ </div>
+
+ <!-- 記帳頁設定 -->
+ <div id="settings-monthly-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3>設定</h3>
+ <button type="button" id="btn-close-settings-monthly" class="btn-icon">×</button>
+ </div>
+ <div class="settings-info-block" id="settings-storage-info">
+ <div class="settings-info-row"><span>本機資料量</span><strong id="settings-storage-size">計算中…</strong></div>
+ <div class="settings-info-row"><span>紀錄 / 戶口</span><strong id="settings-storage-counts">—</strong></div>
+ <div class="settings-info-row"><span>最後同步</span><strong id="settings-last-sync">尚未同步</strong></div>
+ </div>
+ <div class="settings-menu">
+ <button type="button" id="btn-settings-export" class="settings-menu-item">⬇　匯出 / 備份</button>
+ <button type="button" id="btn-settings-rates" class="settings-menu-item">💱　匯率設定</button>
+ <button type="button" id="btn-settings-templates" class="settings-menu-item">⚡　常用模板</button>
+ <button type="button" id="btn-settings-categories" class="settings-menu-item">🏷️　分類管理</button>
+ <button type="button" id="btn-toggle-theme" class="settings-menu-item">🌙　深色模式</button>
+ </div>
+ </div>
+ </div>
+
+ <!-- 常用模板管理 -->
+ <div id="templates-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3>常用模板</h3>
+ <button type="button" id="btn-close-templates" class="btn-icon">×</button>
+ </div>
+ <div class="account-detail-body">
+ <p class="field-hint" style="margin-bottom:10px">點選模板可快速帶入記帳表單；可新增每月固定支出／收入。</p>
+ <div id="templates-manage-list" class="goal-list"></div>
+ <div id="no-templates" class="empty-hint">尚未設定模板</div>
+ <button type="button" id="btn-add-template" class="btn primary" style="width:100%;margin-top:12px">＋ 新增模板</button>
+ </div>
+ </div>
+ </div>
+
+ <!-- 分類管理 -->
+ <div id="categories-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3>分類管理</h3>
+ <button type="button" id="btn-close-categories" class="btn-icon">×</button>
+ </div>
+ <div class="account-detail-body">
+ <p class="field-hint" style="margin-bottom:10px">可新增／編輯／刪除分類。圖示建議使用 Emoji。更名時會同步更新既有記帳紀錄、模板與預算勾選。</p>
+ <div class="form-row" style="display:flex;gap:8px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap">
+ <div style="width:4.5rem;flex-shrink:0">
+ <label for="new-custom-cat-icon">圖示</label>
+ <input type="text" id="new-custom-cat-icon" placeholder="☕" maxlength="8" style="text-align:center;font-size:1.25rem">
+ </div>
+ <div style="flex:1;min-width:8rem">
+ <label for="new-custom-cat-name">名稱</label>
+ <input type="text" id="new-custom-cat-name" placeholder="例如：咖啡、寵物" maxlength="20">
+ </div>
+ <button type="button" id="btn-add-custom-cat" class="btn primary" style="min-height:44px;flex-shrink:0">新增</button>
+ </div>
+ <div id="custom-categories-list" class="goal-list"></div>
+ <div id="no-custom-categories" class="empty-hint hidden">尚無分類</div>
+ </div>
+ </div>
+ </div>
+
+ <!-- 編輯分類 -->
+ <div id="category-edit-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="category-edit-title">編輯分類</h3>
+ <button type="button" id="btn-close-category-edit" class="btn-icon">×</button>
+ </div>
+ <form id="category-edit-form">
+ <input type="hidden" id="cat-edit-id">
+ <input type="hidden" id="cat-edit-old-name">
+ <div class="form-row">
+ <label for="cat-edit-icon">圖示（Emoji）</label>
+ <input type="text" id="cat-edit-icon" placeholder="🍔" maxlength="8" required style="font-size:1.35rem;text-align:center">
+ </div>
+ <div class="form-row">
+ <label for="cat-edit-name">名稱</label>
+ <input type="text" id="cat-edit-name" placeholder="分類名稱" maxlength="20" required>
+ </div>
+ <p class="field-hint" id="cat-edit-rename-hint">若修改名稱，既有使用此分類的紀錄會一併更名。</p>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-category-edit" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 新增／編輯模板 -->
+ <div id="template-edit-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="template-edit-title">新增模板</h3>
+ <button type="button" id="btn-close-template-edit" class="btn-icon">×</button>
+ </div>
+ <form id="template-edit-form">
+ <input type="hidden" id="tpl-edit-id">
+ <div class="form-row">
+ <label for="tpl-name">顯示名稱</label>
+ <input type="text" id="tpl-name" placeholder="例如：租金、Netflix" required>
+ </div>
+ <div class="form-row">
+ <label>類型</label>
+ <div class="type-toggle">
+ <button type="button" class="type-btn active" data-tpl-type="expense">支出</button>
+ <button type="button" class="type-btn" data-tpl-type="income">收入</button>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="tpl-amount">金額</label>
+ <div class="amount-row">
+ <select id="tpl-currency">
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="tpl-amount" min="0" step="0.01" placeholder="0" required>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="tpl-category">分類</label>
+ <select id="tpl-category"></select>
+ </div>
+ <div class="form-row">
+ <label for="tpl-account">預設戶口（選填）</label>
+ <select id="tpl-account"><option value="">不指定</option></select>
+ </div>
+ <div class="form-row">
+ <label for="tpl-note">備註</label>
+ <input type="text" id="tpl-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-template-edit" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 資產頁設定 -->
+ <div id="settings-assets-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3>新增</h3>
+ <button type="button" id="btn-close-settings-assets" class="btn-icon">×</button>
+ </div>
+ <div class="settings-menu">
+ <button type="button" id="btn-settings-add-account" class="settings-menu-item">＋　戶口</button>
+ <button type="button" id="btn-settings-add-mpf" class="settings-menu-item">＋　強積金</button>
+ <button type="button" id="btn-settings-add-liability" class="settings-menu-item">＋　扣減</button>
+ </div>
+ </div>
+ </div>
+
+ <!-- 紀錄操作（點擊紀錄後） -->
+ <div id="record-action-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3 id="record-action-title">紀錄</h3>
+ <button type="button" id="btn-close-record-action" class="btn-icon">×</button>
+ </div>
+ <div id="record-action-body" class="record-action-body"></div>
+ <div class="settings-menu">
+ <button type="button" id="btn-record-edit" class="settings-menu-item primary-item">✎　修改</button>
+ <button type="button" id="btn-record-delete" class="settings-menu-item danger-item">✕　刪除</button>
+ </div>
+ </div>
+ </div>
+
+ <!-- 匯出選單 -->
+ <div id="export-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>匯出 / 備份</h3>
+ <button type="button" id="btn-close-export" class="btn-icon">×</button>
+ </div>
+ <div class="export-body">
+ <p class="rates-hint">記帳 CSV 選項</p>
+ <div class="form-row">
+ <label for="export-month">月份</label>
+ <select id="export-month">
+ <option value="">全部月份</option>
+ </select>
+ </div>
+ <div class="form-row">
+ <label for="export-expense-filter">支出篩選</label>
+ <select id="export-expense-filter">
+ <option value="">全部紀錄</option>
+ <option value="consumption">僅計入消費支出</option>
+ <option value="actual">僅計入實際支出</option>
+ <option value="either">計入消費或實際支出</option>
+ </select>
+ </div>
+ <p class="field-hint" style="margin:-6px 0 10px">「消費支出」含刷卡消費；「實際支出」含還款與非刷卡支出（不含純刷卡待還款）。折合MOP 依目前匯率計算。</p>
+ <button type="button" class="btn export-btn" id="btn-csv-records">📄 導出記帳 CSV</button>
+ <button type="button" class="btn export-btn" id="btn-csv-accounts">🏦 導出戶口 CSV</button>
+ <button type="button" class="btn export-btn" id="btn-csv-mpf">🏛️ 導出強積金 CSV</button>
+ <hr class="export-hr">
+ <button type="button" class="btn export-btn primary" id="btn-backup-export">💾 導出完整備份 (JSON)</button>
+ <button type="button" class="btn export-btn" id="btn-backup-import">📥 導入備份 (覆蓋現有資料)</button>
+ <input type="file" id="import-file" accept=".json,application/json" hidden>
+ <hr class="export-hr">
+ <button type="button" class="btn export-btn danger" id="btn-clear-all">🗑️ 一鍵清空所有資料</button>
+ <p class="field-hint" style="margin:0;padding:0 4px">清空後無法復原，建議先導出備份</p>
+ </div>
+ </div>
+ </div>
+
+ <!-- 紀錄 Modal -->
+ <div id="modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-record">
+ <div class="modal-header record-modal-header">
+ <button type="button" id="btn-delete-record" class="btn-icon record-hdr-btn record-hdr-delete hidden" title="刪除" aria-label="刪除">🗑️</button>
+ <h3 id="modal-title">新增紀錄</h3>
+ <div class="record-hdr-actions">
+ <button type="button" id="btn-cancel" class="btn-icon record-hdr-btn record-hdr-cancel" title="取消" aria-label="取消">✕</button>
+ <button type="button" id="btn-close-modal" class="hidden" aria-hidden="true" tabindex="-1"></button>
+ <button type="submit" form="record-form" id="btn-save-record" class="btn-icon record-hdr-btn record-hdr-save" title="儲存" aria-label="儲存">✓</button>
+ </div>
+ </div>
+ <form id="record-form">
+ <input type="hidden" id="edit-id">
+ <div class="form-row">
+ <label>類型</label>
+ <div class="type-toggle">
+ <button type="button" class="type-btn active" data-type="expense">支出</button>
+ <button type="button" class="type-btn" data-type="income">收入</button>
+ <button type="button" class="type-btn" data-type="transfer">轉帳</button>
+ <button type="button" class="type-btn" data-type="repay">還款</button>
+ <button type="button" class="type-btn" data-type="collect">收回</button>
+ </div>
+ </div>
+ <div class="form-row amount-highlight">
+ <label for="amount">金額</label>
+ <select id="currency" required tabindex="-1" aria-label="貨幣" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;">
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <div class="amount-row amount-currency-row">
+ <div class="currency-pills" id="currency-pills" role="group" aria-label="貨幣">
+ <button type="button" class="currency-pill active" data-currency="MOP">MOP</button>
+ <button type="button" class="currency-pill" data-currency="HKD">HKD</button>
+ <button type="button" class="currency-pill" data-currency="CNY">CNY</button>
+ </div>
+ <input type="number" id="amount" step="0.01" min="0.01" placeholder="0.00" required inputmode="decimal">
+ </div>
+ </div>
+ <div class="form-row dual-fields" id="account-date-row">
+ <div>
+ <label for="record-account">戶口（必選）</label>
+ <select id="record-account" required></select>
+ </div>
+ <div>
+ <label for="date">日期</label>
+ <input type="date" id="date" required>
+ </div>
+ </div>
+ <div class="form-row" id="category-row">
+ <label for="category">分類</label>
+ <select id="category" required tabindex="-1" aria-label="分類" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;">
+ <option value="餐飲">🍔 餐飲</option>
+ </select>
+ <div id="category-tiles" class="category-tiles" role="listbox" aria-label="選擇分類"></div>
+ </div>
+ <div class="form-row hidden" id="custom-category-row">
+ <label for="custom-category">自訂分類</label>
+ <input type="text" id="custom-category" placeholder="輸入自訂分類">
+ </div>
+ <div class="form-row hidden" id="repay-to-row">
+ <label for="repay-to-account">還款至信用卡</label>
+ <select id="repay-to-account"></select>
+ </div>
+ <div class="form-row options-row" id="advance-toggle-row">
+ <label class="checkbox-label">
+ <input type="checkbox" id="is-advance"> 代墊 / AA
+ </label>
+ <label class="checkbox-label" id="exclude-consumption-label">
+ <input type="checkbox" id="exclude-consumption"> 不計入消費
+ </label>
+ </div>
+ <div id="advance-fields" class="hidden">
+ <div class="form-row dual-fields">
+ <div>
+ <label for="advance-self-amt">自費金額</label>
+ <input type="number" id="advance-self-amt" step="0.01" min="0" value="0" inputmode="decimal">
+ </div>
+ <div>
+ <label for="advance-recv-amt">應收金額</label>
+ <input type="number" id="advance-recv-amt" step="0.01" min="0" value="0" inputmode="decimal">
+ </div>
+ </div>
+ <p class="field-hint" style="margin-top:-6px;margin-bottom:10px">應收預設＝總額−自費，可手動改</p>
+ </div>
+ <div class="form-row note-tags-row">
+ <div>
+ <label for="note">備註</label>
+ <input type="text" id="note" placeholder="選填">
+ </div>
+ <div>
+ <label for="record-tags">標籤</label>
+ <input type="text" id="record-tags" placeholder="#專案 空格分隔">
+ </div>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 戶口 Modal -->
+ <!-- 戶口詳情 / 流水 -->
+ <div id="account-detail-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3 id="account-detail-title">戶口詳情</h3>
+ <button type="button" id="btn-close-account-detail" class="btn-icon">×</button>
+ </div>
+ <div class="account-detail-body">
+ <div id="account-detail-summary" class="account-detail-summary"></div>
+ <div class="account-detail-actions">
+ <button type="button" id="btn-account-detail-pin" class="btn">📌 釘選</button>
+ <button type="button" id="btn-account-detail-edit" class="btn">✎ 編輯</button>
+ <button type="button" id="btn-account-detail-delete" class="btn danger-outline">刪除</button>
+ </div>
+ <div class="section-header" style="margin:4px 0 8px">
+ <div class="ledger-title" style="margin:0">流水帳（按月份展開）</div>
+ <div class="section-header-actions">
+ <button type="button" id="btn-ledger-expand-all" class="btn btn-sm btn-expand-all" title="展開全部月份">展開全部</button>
+ <button type="button" id="btn-ledger-collapse-all" class="btn btn-sm btn-expand-all" title="全部收合">全部收合</button>
+ </div>
+ </div>
+ <div class="account-detail-filter ledger-filter" style="margin-bottom:10px">
+ <label for="account-ledger-month-filter">月份</label>
+ <select id="account-ledger-month-filter">
+ <option value="">全部月份</option>
+ </select>
+ </div>
+ <div id="account-detail-ledger" class="account-detail-ledger"></div>
+ </div>
+ </div>
+ </div>
+
+ <div id="account-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="account-modal-title">新增戶口</h3>
+ <button type="button" id="btn-close-account-modal" class="btn-icon">×</button>
+ </div>
+ <form id="account-form">
+ <input type="hidden" id="account-edit-id">
+ <div class="form-row">
+ <label for="account-name">戶口名稱</label>
+ <input type="text" id="account-name" placeholder="例如：中銀澳門" required>
+ </div>
+ <div class="form-row">
+ <label for="account-type">類型</label>
+ <select id="account-type" required>
+ <option value="現金">💵 現金</option>
+ <option value="銀行">🏦 銀行</option>
+ <option value="信用卡">💳 信用卡（正數＝欠款）</option>
+ <option value="電子錢包">📱 電子錢包</option>
+ <option value="投資">📈 投資</option>
+ <option value="應收帳款">🧾 應收帳款（僅可一個）</option>
+ <option value="其他">🏷️ 其他</option>
+ </select>
+ </div>
+ <div class="form-row hidden" id="linked-bank-row">
+ <label for="linked-bank">扣帳銀行戶口</label>
+ <select id="linked-bank"></select>
+ <p class="field-hint">記支出時只從綁定銀行扣款</p>
+ </div>
+ <div class="form-row" id="balances-row">
+ <label>各貨幣餘額</label>
+ <div class="multi-currency">
+ <div class="mc-row"><span>MOP</span><input type="number" id="acc-bal-mop" step="0.01" value="0"></div>
+ <div class="mc-row"><span>HKD</span><input type="number" id="acc-bal-hkd" step="0.01" value="0"></div>
+ <div class="mc-row"><span>CNY</span><input type="number" id="acc-bal-cny" step="0.01" value="0"></div>
+ </div>
+ </div>
+ <div class="form-row hidden" id="interest-row">
+ <label>年利率（銀行）</label>
+ <div class="amount-row">
+ <input type="number" id="acc-interest-rate" step="0.01" min="0" placeholder="例如 2.5" value="0">
+ <select id="acc-interest-period">
+ <option value="daily">日息（自動每日入帳）</option>
+ <option value="monthly">月息</option>
+ <option value="yearly">年息</option>
+ </select>
+ </div>
+ <p class="field-hint">填年利率 %；選日息時每次開啟 App 會補入未入帳利息</p>
+ </div>
+ <div class="form-row hidden" id="cc-billing-row">
+ <label>信用卡帳單週期</label>
+ <div class="amount-row">
+ <input type="number" id="acc-statement-day" min="1" max="28" placeholder="結帳日" title="每月結帳日 1–28">
+ <input type="number" id="acc-due-day" min="1" max="28" placeholder="還款日" title="每月還款日 1–28">
+ </div>
+ <div class="amount-row" style="margin-top:8px">
+ <input type="number" id="acc-credit-limit" min="0" step="1" placeholder="信用額度 (MOP，選填)">
+ </div>
+ <p class="field-hint">結帳日／還款日為每月固定日（1–28）；本期消費會依結帳週期計算</p>
+ </div>
+ <div class="form-row hidden" id="adjust-row">
+ <label>調整金額（寫入流水）</label>
+ <div class="adjust-box">
+ <select id="adjust-action">
+ <option value="">不調整</option>
+ <option value="increase">增加</option>
+ <option value="decrease">減少</option>
+ </select>
+ <select id="adjust-currency">
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="adjust-amount" step="0.01" min="0" placeholder="金額">
+ </div>
+ <input type="text" id="adjust-note" placeholder="備註（選填）" style="margin-top:8px">
+ </div>
+ <div class="form-row">
+ <label for="account-note">備註</label>
+ <input type="text" id="account-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-account" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <div id="liability-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="liability-modal-title">新增扣減項</h3>
+ <button type="button" id="btn-close-liability-modal" class="btn-icon">×</button>
+ </div>
+ <form id="liability-form">
+ <input type="hidden" id="liability-edit-id">
+ <div class="form-row">
+ <label for="liability-name">名稱</label>
+ <input type="text" id="liability-name" required>
+ </div>
+ <div class="form-row">
+ <label>各貨幣金額</label>
+ <div class="multi-currency">
+ <div class="mc-row"><span>MOP</span><input type="number" id="liab-bal-mop" step="0.01" value="0"></div>
+ <div class="mc-row"><span>HKD</span><input type="number" id="liab-bal-hkd" step="0.01" value="0"></div>
+ <div class="mc-row"><span>CNY</span><input type="number" id="liab-bal-cny" step="0.01" value="0"></div>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="liability-note">備註</label>
+ <input type="text" id="liability-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-liability" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <div id="repay-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>信用卡還款</h3>
+ <button type="button" id="btn-close-repay" class="btn-icon">×</button>
+ </div>
+ <form id="repay-form">
+ <div class="form-row entry-type-row">
+ <label>類型</label>
+ <div class="type-toggle">
+ <button type="button" class="type-btn entry-type-btn" data-type="expense">支出</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="income">收入</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="transfer">轉帳</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="repay">還款</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="collect">收回</button>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="repay-from">還款來源</label>
+ <select id="repay-from" required></select>
+ </div>
+ <div class="form-row">
+ <label for="repay-to">還款至信用卡</label>
+ <select id="repay-to" required></select>
+ </div>
+ <div class="form-row">
+ <label for="repay-currency">貨幣</label>
+ <select id="repay-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ </div>
+ <div class="form-row">
+ <label for="repay-amount">金額</label>
+ <input type="number" id="repay-amount" step="0.01" min="0.01" required>
+ </div>
+ <div class="form-row">
+ <label for="repay-date">日期</label>
+ <input type="date" id="repay-date" required>
+ </div>
+ <div class="form-row">
+ <label for="repay-note">備註</label>
+ <input type="text" id="repay-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-repay" class="btn">取消</button>
+ <button type="submit" class="btn primary">確認還款</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 內部轉帳 -->
+ <div id="transfer-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="transfer-modal-title">內部轉帳</h3>
+ <button type="button" id="btn-close-transfer" class="btn-icon">×</button>
+ </div>
+ <form id="transfer-form">
+ <input type="hidden" id="transfer-edit-id">
+ <div class="form-row entry-type-row">
+ <label>類型</label>
+ <div class="type-toggle">
+ <button type="button" class="type-btn entry-type-btn" data-type="expense">支出</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="income">收入</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="transfer">轉帳</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="repay">還款</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="collect">收回</button>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="transfer-from">轉出戶口</label>
+ <select id="transfer-from" required></select>
+ </div>
+ <div class="form-row">
+ <label>轉出金額</label>
+ <div class="amount-row">
+ <select id="transfer-from-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="transfer-from-amount" step="0.01" min="0.01" required>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="transfer-to">轉入戶口</label>
+ <select id="transfer-to" required></select>
+ </div>
+ <div class="form-row">
+ <label>轉入金額</label>
+ <div class="amount-row">
+ <select id="transfer-to-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="transfer-to-amount" step="0.01" min="0.01" required>
+ </div>
+ <p class="field-hint">可依匯率自動帶入，亦可手動修改（支援跨貨幣）</p>
+ </div>
+ <div class="form-row">
+ <label for="transfer-date">日期</label>
+ <input type="date" id="transfer-date" required>
+ </div>
+ <div class="form-row">
+ <label for="transfer-note">備註</label>
+ <input type="text" id="transfer-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-delete-transfer" class="btn hidden" style="color:var(--expense);margin-right:auto">刪除</button>
+ <button type="button" id="btn-cancel-transfer" class="btn">取消</button>
+ <button type="submit" class="btn primary">確認轉帳</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 強積金詳情 -->
+ <div id="mpf-detail-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-sheet">
+ <div class="modal-sheet-handle" aria-hidden="true"></div>
+ <div class="modal-header">
+ <h3 id="mpf-detail-title">強積金</h3>
+ <button type="button" id="btn-close-mpf-detail" class="btn-icon">×</button>
+ </div>
+ <div class="account-detail-body">
+ <div id="mpf-detail-summary" class="account-detail-summary"></div>
+ <div class="account-detail-actions mpf-detail-actions">
+ <button type="button" id="btn-mpf-detail-snap" class="btn primary">＋ 紀錄結餘</button>
+ <button type="button" id="btn-mpf-detail-edit" class="btn">✎ 編輯</button>
+ <button type="button" id="btn-mpf-detail-delete" class="btn danger-outline">刪除</button>
+ </div>
+ <h4 class="ledger-title" style="margin:8px 0">結餘紀錄</h4>
+ <div id="mpf-detail-snaps" class="account-detail-ledger"></div>
+ </div>
+ </div>
+ </div>
+
+ <div id="mpf-account-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="mpf-account-modal-title">新增強積金戶口</h3>
+ <button type="button" id="btn-close-mpf-account" class="btn-icon">×</button>
+ </div>
+ <form id="mpf-account-form">
+ <input type="hidden" id="mpf-account-edit-id">
+ <div class="form-row">
+ <label for="mpf-account-name">名稱</label>
+ <input type="text" id="mpf-account-name" required>
+ </div>
+ <div class="form-row">
+ <label for="mpf-account-currency">貨幣</label>
+ <select id="mpf-account-currency" required>
+ <option value="HKD">HKD</option>
+ <option value="MOP">MOP</option>
+ </select>
+ </div>
+ <div class="form-row">
+ <label for="mpf-account-balance">目前結餘</label>
+ <input type="number" id="mpf-account-balance" step="0.01" value="0" required>
+ </div>
+ <div class="form-row">
+ <label for="mpf-account-note">備註</label>
+ <input type="text" id="mpf-account-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-mpf-account" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <div id="mpf-change-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3 id="mpf-change-modal-title">紀錄結餘</h3>
+ <button type="button" id="btn-close-mpf-change" class="btn-icon">×</button>
+ </div>
+ <form id="mpf-change-form">
+ <input type="hidden" id="mpf-change-edit-id">
+ <input type="hidden" id="mpf-change-account-id">
+ <div class="form-row">
+ <label for="mpf-change-month">月份</label>
+ <input type="month" id="mpf-change-month" required>
+ </div>
+ <div class="form-row">
+ <label for="mpf-change-amount">該月結餘 (HKD)</label>
+ <input type="number" id="mpf-change-amount" step="0.01" required>
+ <p class="field-hint">輸入絕對結餘，自動計算較上月漲跌</p>
+ </div>
+ <div class="form-row">
+ <label for="mpf-change-note">備註</label>
+ <input type="text" id="mpf-change-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-mpf-change" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ 
+ <!-- 代墊 Modal -->
+ <div id="advance-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>代墊 / AA</h3>
+ <button type="button" id="btn-close-advance" class="btn-icon">×</button>
+ </div>
+ <form id="advance-form">
+ <div class="form-row">
+ <label for="advance-pay-account">支付戶口</label>
+ <select id="advance-pay-account" required></select>
+ </div>
+ <div class="form-row">
+ <label>總金額</label>
+ <div class="amount-row">
+ <select id="advance-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="advance-total" step="0.01" min="0.01" required>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="advance-self">自費金額（可為 0）</label>
+ <input type="number" id="advance-self" step="0.01" min="0" value="0">
+ </div>
+ <div class="form-row">
+ <label for="advance-recv">應收金額</label>
+ <input type="number" id="advance-recv" step="0.01" min="0" value="0">
+ <p class="field-hint">預設 = 總額 − 自費，可手動修改</p>
+ </div>
+ <div class="form-row">
+ <label for="advance-category">自費分類</label>
+ <select id="advance-category"></select>
+ </div>
+ <div class="form-row">
+ <label for="advance-date">日期</label>
+ <input type="date" id="advance-date" required>
+ </div>
+ <div class="form-row">
+ <label for="advance-note">備註</label>
+ <input type="text" id="advance-note" placeholder="例如：和誰 AA、事由">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-advance" class="btn">取消</button>
+ <button type="submit" class="btn primary">儲存代墊</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 收回應收 Modal -->
+ <div id="collect-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>收回應收</h3>
+ <button type="button" id="btn-close-collect" class="btn-icon">×</button>
+ </div>
+ <form id="collect-form">
+ <div class="form-row entry-type-row">
+ <label>類型</label>
+ <div class="type-toggle">
+ <button type="button" class="type-btn entry-type-btn" data-type="expense">支出</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="income">收入</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="transfer">轉帳</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="repay">還款</button>
+ <button type="button" class="type-btn entry-type-btn" data-type="collect">收回</button>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="collect-to-account">收回至</label>
+ <select id="collect-to-account" required></select>
+ </div>
+ <div class="form-row">
+ <label>從應收扣減（原幣）</label>
+ <div class="amount-row">
+ <select id="collect-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="collect-amount" step="0.01" min="0.01" required>
+ </div>
+ <p class="field-hint">應收帳款減少的金額與貨幣（應與當初代墊一致）</p>
+ </div>
+ <div class="form-row">
+ <label>實際收到（入帳）</label>
+ <div class="amount-row">
+ <select id="collect-to-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="collect-to-amount" step="0.01" min="0.01" required>
+ </div>
+ <p class="field-hint">可依匯率自動帶入，亦可手動修改（例如代墊 MOP、收回 HKD）</p>
+ </div>
+ <div class="form-row">
+ <label for="collect-date">日期</label>
+ <input type="date" id="collect-date" required>
+ </div>
+ <div class="form-row">
+ <label for="collect-note">備註</label>
+ <input type="text" id="collect-note" placeholder="選填">
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-delete-collect" class="btn hidden" style="color:var(--expense);margin-right:auto">刪除</button>
+ <button type="button" id="btn-cancel-collect" class="btn">取消</button>
+ <button type="submit" class="btn primary">確認收回</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+
+ <!-- 存錢 Modal -->
+ <div id="savings-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>存錢</h3>
+ <button type="button" id="btn-close-savings" class="btn-icon">×</button>
+ </div>
+ <form id="savings-form">
+ <div class="form-row">
+ <label for="savings-account">來源戶口</label>
+ <select id="savings-account" required></select>
+ </div>
+ <div class="form-row">
+ <label>金額</label>
+ <div class="amount-row">
+ <select id="savings-currency" required>
+ <option value="MOP">MOP</option>
+ <option value="HKD">HKD</option>
+ <option value="CNY">CNY</option>
+ </select>
+ <input type="number" id="savings-amount" step="0.01" min="0.01" required>
+ </div>
+ </div>
+ <div class="form-row">
+ <label for="savings-date">日期</label>
+ <input type="date" id="savings-date" required>
+ </div>
+  <div class="form-row">
+ <label for="savings-goal-select">存錢目標（選填）</label>
+ <select id="savings-goal-select"><option value="">不指定目標</option></select>
+ </div>
+<div class="form-row">
+ <label for="savings-note">備註</label>
+ <input type="text" id="savings-note" placeholder="例如：每月儲蓄">
+ </div>
+ <p class="field-hint" style="padding:0 0 10px">存錢不計入消費支出，會減少本月結餘；僅記錄歸屬戶口，不會實際扣款。</p>
+ <div class="form-actions">
+ <button type="button" id="btn-cancel-savings" class="btn">取消</button>
+ <button type="submit" class="btn primary">確認存錢</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+ <!-- 分類本月紀錄 Modal -->
+ <div id="cat-records-modal-overlay" class="modal-overlay hidden">
+ <div class="modal modal-wide">
+ <div class="modal-header">
+ <h3 id="cat-records-title">分類紀錄</h3>
+ <button type="button" id="btn-close-cat-records" class="btn-icon">×</button>
+ </div>
+ <div id="cat-records-list" class="cat-records-list"></div>
+ </div>
+ </div>
+
+<div id="rates-modal-overlay" class="modal-overlay hidden">
+ <div class="modal">
+ <div class="modal-header">
+ <h3>匯率設定</h3>
+ <button type="button" id="btn-close-rates" class="btn-icon">×</button>
+ </div>
+ <form id="rates-form">
+ <p class="rates-hint">摘要與資產依此換算為 MOP</p>
+ <div class="form-row">
+ <label for="rate-hkd">1 HKD = ? MOP</label>
+ <input type="number" id="rate-hkd" step="0.0001" min="0.0001" required>
+ </div>
+ <div class="form-row">
+ <label for="rate-cny">1 CNY = ? MOP</label>
+ <input type="number" id="rate-cny" step="0.0001" min="0.0001" required>
+ </div>
+ <div class="form-row">
+ <label for="rate-hkd-cny">1 HKD = ? CNY</label>
+ <input type="number" id="rate-hkd-cny" step="0.0001" min="0.0001" required>
+ </div>
+ <div class="form-actions">
+ <button type="button" id="btn-reset-rates" class="btn">還原預設</button>
+ <button type="submit" class="btn primary">儲存</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
+
+ <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+ <script src="js/config.js"></script>
+ <script src="js/core.js"></script>
+ <script src="js/pages.js"></script>
+ <script src="js/actions.js"></script>
+ <script src="js/export.js"></script>
+ <script src="js/app.js"></script>
+</body>
+</html>
