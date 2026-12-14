@@ -1,6 +1,6 @@
 /**
- * Mark4 / 記帳本 — iPhone HIG UI 設計樣式表
- * --------------------------------------------
+ * Mark4 / 記帳本 — iPhone 原生風格樣式表（全重構版）
+ * ------------------------------------------------------
  * 修改介面外觀請編輯此檔，與邏輯 (JS) 分離。
  *
  * 區塊索引：
@@ -30,12 +30,14 @@
  */
 
 :root {
+  /* iOS System Colors */
   --system-blue: #007AFF;
   --system-green: #34C759;
   --system-red: #FF3B30;
   --system-orange: #FF9500;
   --system-yellow: #FFCC00;
   --system-indigo: #5856D6;
+  --system-teal: #30B0C7;
   --system-gray: #8E8E93;
   --system-gray2: #AEAEB2;
   --system-gray3: #C7C7CC;
@@ -43,40 +45,47 @@
   --system-gray5: #E5E5EA;
   --system-gray6: #F2F2F7;
 
+  /* Light Surfaces & Semantic Tokens */
   --bg: #F2F2F7;
   --card: #FFFFFF;
+  --surface: rgba(255, 255, 255, 0.86);
+  --glass: rgba(248, 248, 250, 0.80);
+  --input-bg: rgba(118, 118, 128, 0.11);
+
   --primary: #007AFF;
-  --primary-hover: #0066D6;
+  --primary-hover: #0062CC;
   --primary-soft: rgba(0, 122, 255, 0.12);
-  --income: #34C759;
+  --income: #28A745;
   --expense: #FF3B30;
+
   --text: #000000;
   --text-secondary: #3C3C43;
   --muted: #8E8E93;
 
-  --border: rgba(60, 60, 67, 0.10);
-  --separator: rgba(60, 60, 67, 0.18);
-  --fill: rgba(120, 120, 128, 0.10);
-  --fill2: rgba(120, 120, 128, 0.16);
+  --border: rgba(60, 60, 67, 0.09);
+  --separator: rgba(60, 60, 67, 0.16);
+  --fill: rgba(120, 120, 128, 0.09);
+  --fill2: rgba(120, 120, 128, 0.15);
   --fill3: rgba(120, 120, 128, 0.22);
 
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.02);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06);
-
-  --radius-sm: 10px;
+  /* Radii & Elevations */
+  --radius-xs: 8px;
+  --radius-sm: 11px;
   --radius: 14px;
   --radius-lg: 18px;
   --radius-xl: 24px;
   --nav-h: 64px;
 
-  --grad-primary: linear-gradient(180deg, #0A84FF 0%, #007AFF 100%);
-  --grad-hero: linear-gradient(150deg, #FFFFFF 0%, #EBF3FF 100%);
-  --surface: rgba(255, 255, 255, 0.84);
-  --glass-bar: rgba(249, 249, 249, 0.82);
-  --input-bg: rgba(118, 118, 128, 0.10);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.025);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06);
 
+  --grad-primary: linear-gradient(180deg, #168AFF 0%, #007AFF 100%);
+  --grad-hero: linear-gradient(155deg, #FFFFFF 0%, #EAF2FF 55%, #DCEBFA 100%);
+
+  /* Motion */
   --ease-out: cubic-bezier(0.25, 0.8, 0.25, 1);
-  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1.16, 0.36, 1);
 }
 
 *, *::before, *::after {
@@ -103,19 +112,16 @@ body {
   font-weight: 400;
 }
 
-/* ===== Layout ===== */
+/* ===== 2. Layout ===== */
 .app {
   max-width: 768px;
   margin: 0 auto;
-  padding: 16px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 16px calc(var(--nav-h) + 26px + env(safe-area-inset-bottom, 0px));
 }
 
 @media all and (display-mode: standalone) {
-  .app {
-    padding-top: calc(16px + env(safe-area-inset-top, 0px) + 6px);
-  }
+  .app { padding-top: calc(16px + env(safe-area-inset-top, 0px) + 6px); }
 }
-
 body.is-standalone .app {
   padding-top: calc(16px + env(safe-area-inset-top, 0px) + 6px);
 }
@@ -123,12 +129,12 @@ body.is-standalone .app {
 .page { display: none; }
 .page.active {
   display: block;
-  animation: pageIn 0.24s var(--ease-out);
+  animation: iosPageIn 0.24s var(--ease-out);
 }
 .page-only.hidden { display: none !important; }
 .hidden { display: none !important; }
 
-@keyframes pageIn {
+@keyframes iosPageIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -143,7 +149,7 @@ header {
 }
 
 header h1 {
-  font-size: 1.65rem;
+  font-size: 1.7rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--text);
@@ -171,7 +177,7 @@ header h1 {
   margin-bottom: 0;
 }
 
-/* ===== Buttons ===== */
+/* ===== 3. Buttons ===== */
 .btn {
   min-height: 38px;
   padding: 7px 14px;
@@ -185,21 +191,15 @@ header h1 {
   cursor: pointer;
   touch-action: manipulation;
   box-shadow: var(--shadow);
-  transition: transform 0.12s var(--ease-out), background 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
+  transition: transform 0.12s var(--ease-out), background 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
 }
 
-.btn:hover {
-  background: rgba(0, 122, 255, 0.05);
-}
-
-.btn:active {
-  transform: scale(0.96);
-  opacity: 0.78;
-}
+.btn:hover { background: rgba(0, 122, 255, 0.05); }
+.btn:active { transform: scale(0.96); opacity: 0.78; }
 
 .btn.primary {
   background: var(--grad-primary);
@@ -208,15 +208,13 @@ header h1 {
   box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28);
 }
 
-.btn.primary:hover {
-  filter: brightness(1.04);
-}
+.btn.primary:hover { filter: brightness(1.04); }
 
 .btn-sm {
   min-height: 30px;
   padding: 4px 11px;
   font-size: 0.8rem;
-  border-radius: 8px;
+  border-radius: 9px;
 }
 
 .btn-icon {
@@ -240,7 +238,7 @@ header h1 {
 
 .btn.danger-outline {
   color: var(--expense);
-  border-color: rgba(255, 59, 48, 0.25);
+  border-color: rgba(255, 59, 48, 0.24);
   background: rgba(255, 59, 48, 0.08);
 }
 
@@ -260,7 +258,7 @@ header h1 {
 .icon-btn:hover { background: var(--fill); color: var(--text); }
 .icon-btn.delete { color: var(--expense); }
 
-/* ===== Cards / Surfaces ===== */
+/* ===== 4. Cards / Surfaces ===== */
 .card, .chart-section, .records-section, .account-item, .mpf-card,
 .type-group, .asset-group, .month-bar, .budget-section,
 .savings-goal-section, .savings-section {
@@ -281,13 +279,13 @@ header h1 {
 .card .label {
   font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   color: var(--muted);
   margin-bottom: 5px;
 }
 
 .card .value {
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   word-break: break-all;
@@ -305,7 +303,7 @@ header h1 {
 
 .card.warn-negative, .card.over-budget-card {
   background: linear-gradient(165deg, rgba(255, 59, 48, 0.12) 0%, rgba(255, 59, 48, 0.03) 100%);
-  border-color: rgba(255, 59, 48, 0.26);
+  border-color: rgba(255, 59, 48, 0.25);
 }
 .card.warn-negative .value, .card.over-budget-card .value { color: var(--expense); }
 
@@ -319,7 +317,11 @@ header h1 {
   color: var(--muted);
   padding: 3px 0;
 }
-.card.expense-split .split-line strong { font-size: 0.88rem; font-weight: 700; color: var(--expense); }
+.card.expense-split .split-line strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--expense);
+}
 
 .summary-cards {
   display: grid;
@@ -333,15 +335,9 @@ header h1 {
 .summary-cards.currency-four { grid-template-columns: repeat(4, 1fr); }
 .summary-cards.summary-monthly { grid-template-columns: repeat(2, 1fr); }
 
-.summary-cards.summary-monthly .card.summary-clickable {
-  cursor: pointer;
-}
-.summary-cards.summary-monthly .card.summary-clickable:active {
-  transform: scale(0.97);
-}
-.summary-cards.summary-monthly .card.summary-clickable:hover {
-  border-color: rgba(0, 122, 255, 0.32);
-}
+.summary-cards.summary-monthly .card.summary-clickable { cursor: pointer; }
+.summary-cards.summary-monthly .card.summary-clickable:active { transform: scale(0.97); }
+.summary-cards.summary-monthly .card.summary-clickable:hover { border-color: rgba(0, 122, 255, 0.32); }
 
 .summary-cards.summary-stackable { grid-template-columns: 1fr 1fr; }
 .summary-cards.summary-stackable .summary-bottom { grid-column: 1 / -1; }
@@ -399,7 +395,7 @@ header h1 {
 }
 
 .summary-hint {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
   text-align: center;
   margin: -6px 0 14px;
@@ -410,7 +406,7 @@ header h1 {
 .summary-analysis-month .value.over-budget { color: var(--expense); }
 .summary-analysis-month .value.positive { color: var(--income); }
 
-/* ===== Month nav / sections ===== */
+/* ===== 5. Month nav / sections ===== */
 .month-nav {
   display: flex;
   align-items: center;
@@ -427,8 +423,8 @@ header h1 {
 }
 
 .month-nav h2 {
-  font-size: 1.05rem;
-  min-width: 130px;
+  font-size: 1.06rem;
+  min-width: 132px;
   text-align: center;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -438,7 +434,7 @@ header h1 {
 .chart-section, .records-section { padding: 16px; margin-bottom: 14px; }
 .chart-section h3, .records-section h3, .section-header h3,
 .budget-section .section-header h3, .savings-goal-section .section-header h3 {
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   margin-bottom: 12px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -467,7 +463,7 @@ header h1 {
 .page-actions { display: flex; gap: 10px; margin-bottom: 16px; }
 .page-actions .btn { flex: 1; min-height: 42px; font-weight: 600; }
 
-/* ===== Bars / charts ===== */
+/* ===== 6. Bars / charts ===== */
 .bar-list { display: flex; flex-direction: column; gap: 12px; }
 .bar-row { display: flex; flex-direction: column; gap: 5px; }
 .bar-row-top { display: flex; justify-content: space-between; font-size: 0.85rem; gap: 8px; }
@@ -475,7 +471,7 @@ header h1 {
 .bar-val { color: var(--muted); white-space: nowrap; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .bar-track {
   height: 8px;
-  background: var(--fill);
+  background: var(--fill2);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -545,7 +541,7 @@ header h1 {
 .line-legend .lg-exp::before { background: var(--expense); }
 .line-legend .lg-bal::before { background: var(--primary); }
 
-/* ===== Filters ===== */
+/* ===== 7. Filters ===== */
 .filter-panel {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -584,7 +580,7 @@ header h1 {
 }
 .filter-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
 
-/* ===== Records ===== */
+/* ===== 8. Records / Day groups ===== */
 .record-item {
   display: flex;
   justify-content: space-between;
@@ -597,7 +593,12 @@ header h1 {
 .record-category { font-weight: 600; font-size: 0.92rem; letter-spacing: -0.01em; }
 .record-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
 .record-right { text-align: right; flex-shrink: 0; }
-.record-amount { font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; letter-spacing: -0.015em; }
+.record-amount {
+  font-weight: 700;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
 .record-amount.expense { color: var(--expense); }
 .record-amount.income { color: var(--income); }
 .record-currency { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
@@ -652,7 +653,6 @@ header h1 {
 .record-item.compact .record-actions,
 .ledger-item .record-actions { display: none !important; }
 
-/* Day groups */
 .day-group {
   border-radius: var(--radius-lg);
   margin-bottom: 10px;
@@ -704,7 +704,10 @@ header h1 {
   transform: rotate(-90deg);
 }
 
-.day-group.expanded .day-chevron { transform: rotate(0deg); color: var(--primary); }
+.day-group.expanded .day-chevron {
+  transform: rotate(0deg);
+  color: var(--primary);
+}
 
 .day-group-stats {
   display: flex;
@@ -757,9 +760,7 @@ header h1 {
 .account-detail-ledger .day-group { margin-bottom: 10px; }
 .account-detail-ledger .ledger-empty { padding: 20px 10px; text-align: center; }
 .account-detail-ledger .ledger-month-group > .day-group-header { cursor: pointer; }
-.account-detail-ledger .ledger-month-group:not(.expanded) > .day-group-body {
-  display: none !important;
-}
+.account-detail-ledger .ledger-month-group:not(.expanded) > .day-group-body { display: none !important; }
 .account-detail-ledger .ledger-month-group.expanded > .day-group-body {
   display: block !important;
   content-visibility: visible;
@@ -767,7 +768,7 @@ header h1 {
 
 .day-header { font-size: 0.82rem; color: var(--muted); padding: 4px 0; }
 
-/* ===== Forms / Modal ===== */
+/* ===== 9. Forms / Modal (iOS Sheet) ===== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -785,17 +786,17 @@ header h1 {
 
 .modal {
   background: var(--card);
-  border-radius: 24px 24px 0 0;
+  border-radius: 26px 26px 0 0;
   width: 100%;
   max-width: 480px;
   max-height: 92vh;
   overflow-y: auto;
   box-shadow: var(--shadow-lg);
-  animation: sheetIn 0.26s var(--ease-spring);
+  animation: iosSheetUp 0.28s var(--ease-spring);
 }
 
-@keyframes sheetIn {
-  from { opacity: 0.6; transform: translateY(28px); }
+@keyframes iosSheetUp {
+  from { opacity: 0.55; transform: translateY(32px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -979,7 +980,7 @@ form { padding: 16px 20px 24px; }
   height: 5px;
   background: var(--system-gray3);
   border-radius: 999px;
-  margin: 10px auto 0;
+  margin: 10px auto 2px;
   flex-shrink: 0;
 }
 
@@ -989,7 +990,7 @@ form { padding: 16px 20px 24px; }
   z-index: 2;
   background: var(--card);
   border-bottom: 1px solid var(--border);
-  padding: 12px 20px;
+  padding: 11px 20px 12px;
 }
 
 .modal.modal-sheet .account-detail-body {
@@ -1004,7 +1005,7 @@ form { padding: 16px 20px 24px; }
 .account-detail-body { padding: 16px 20px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .account-detail-summary { margin-bottom: 14px; text-align: left; }
 .account-detail-total {
-  font-size: 1.45rem;
+  font-size: 1.48rem;
   font-weight: 700;
   color: var(--primary);
   margin-bottom: 8px;
@@ -1055,13 +1056,13 @@ form { padding: 16px 20px 24px; }
 .ledger-title { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
 .mpf-detail-actions { grid-template-columns: 1fr; }
 
-/* ===== Bottom nav (iOS Tab Bar) ===== */
+/* ===== 10. Bottom nav (iOS Tab Bar) ===== */
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--glass-bar);
+  background: var(--glass);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   backdrop-filter: saturate(180%) blur(24px);
   border-top: 1px solid var(--separator);
@@ -1114,24 +1115,24 @@ form { padding: 16px 20px 24px; }
   position: relative;
   top: -12px;
   flex: 0 0 auto;
-  width: 54px;
-  min-height: 54px;
+  width: 56px;
+  min-height: 56px;
   margin: 0 6px;
 }
 
 .nav-btn.nav-add .nav-add-circle {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: var(--grad-primary);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.85rem;
+  font-size: 1.9rem;
   font-weight: 400;
   line-height: 1;
-  box-shadow: 0 8px 24px rgba(0, 122, 255, 0.36);
+  box-shadow: 0 10px 26px rgba(0, 122, 255, 0.38);
   border: 3.5px solid var(--card);
   transition: transform 0.14s var(--ease-spring), box-shadow 0.18s ease;
 }
@@ -1143,7 +1144,7 @@ form { padding: 16px 20px 24px; }
 
 .nav-btn.nav-add span:not(.nav-add-circle) { display: none; }
 
-/* ===== Accounts / Assets ===== */
+/* ===== 11. Accounts / Assets ===== */
 .assets-overview { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 
 .assets-hero {
@@ -1164,7 +1165,7 @@ form { padding: 16px 20px 24px; }
   top: -40%;
   width: 60%;
   height: 150%;
-  background: radial-gradient(circle at center, rgba(0, 122, 255, 0.10), transparent 70%);
+  background: radial-gradient(circle at center, rgba(0, 122, 255, 0.11), transparent 70%);
   pointer-events: none;
 }
 
@@ -1179,7 +1180,7 @@ form { padding: 16px 20px 24px; }
 }
 
 .assets-hero .value {
-  font-size: 1.8rem;
+  font-size: 1.82rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
@@ -1496,7 +1497,7 @@ form { padding: 16px 20px 24px; }
 }
 .dist-cell-pct { font-size: 0.72rem; color: var(--primary); font-weight: 700; }
 
-/* MPF */
+/* ===== 12. MPF ===== */
 .mpf-card { padding: 16px; margin-bottom: 14px; }
 .mpf-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
 .mpf-card-name { font-weight: 600; font-size: 1rem; }
@@ -1538,7 +1539,7 @@ form { padding: 16px 20px 24px; }
   gap: 6px;
 }
 
-/* ===== Analysis / Year table ===== */
+/* ===== 13. Analysis / Year table (iOS Segmented Control) ===== */
 .sub-tabs {
   display: flex;
   gap: 3px;
@@ -1648,7 +1649,7 @@ form { padding: 16px 20px 24px; }
 .month-bar.month-bar-list .bal.positive { color: var(--income); }
 .month-bar.month-bar-list .bal.negative { color: var(--expense); }
 
-/* ===== Category / chips ===== */
+/* ===== 14. Category / chips ===== */
 .category-tiles {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1713,12 +1714,6 @@ form { padding: 16px 20px 24px; }
 }
 .cat-tile:active .cat-icon { transform: scale(0.94); }
 
-[data-theme="dark"] .cat-tile .cat-icon { background: #2C2C2E; }
-[data-theme="dark"] .cat-tile.active .cat-icon {
-  background: var(--primary-soft);
-  border-color: #0A84FF;
-}
-
 .cat-sum-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .cat-sum-chip, .budget-cat-chip, .tag-chip {
   display: inline-flex;
@@ -1759,7 +1754,7 @@ form { padding: 16px 20px 24px; }
 .custom-cat-records .day-group { margin-bottom: 10px; }
 .cat-records-list { max-height: min(60vh, 480px); overflow-y: auto; padding: 8px 4px 16px; }
 
-/* ===== Budget / Savings ===== */
+/* ===== 15. Budget / Savings ===== */
 .budget-section, .savings-goal-section { padding: 18px; margin-bottom: 14px; }
 .budget-amount-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .budget-amount-row label { font-size: 0.88rem; color: var(--muted); white-space: nowrap; font-weight: 600; }
@@ -1876,9 +1871,16 @@ form { padding: 16px 20px 24px; }
 .goal-bar-fill.done { background: var(--grad-primary); }
 .goal-bar-fill.overdue { background: linear-gradient(90deg, #FF3B30, #FF6961); }
 
-/* ===== Export / Settings ===== */
+/* ===== 16. Export / Settings ===== */
 .export-body { padding: 18px 20px 26px; display: flex; flex-direction: column; gap: 10px; }
-.export-btn { width: 100%; min-height: 48px; text-align: left; justify-content: flex-start; padding-left: 16px; border-radius: var(--radius); }
+.export-btn {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  justify-content: flex-start;
+  padding-left: 16px;
+  border-radius: var(--radius);
+}
 .export-btn.primary { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
 .export-btn.danger { background: rgba(255, 59, 48, 0.08); color: var(--expense); border-color: rgba(255, 59, 48, 0.25); }
 .export-btn.danger:hover { background: rgba(255, 59, 48, 0.14); border-color: var(--expense); }
@@ -1911,7 +1913,7 @@ form { padding: 16px 20px 24px; }
   line-height: 1.5;
 }
 .record-action-body .ra-amount {
-  font-size: 1.45rem;
+  font-size: 1.48rem;
   font-weight: 700;
   color: var(--text);
   margin: 6px 0 10px;
@@ -1920,7 +1922,7 @@ form { padding: 16px 20px 24px; }
 .record-action-body .ra-amount.income { color: var(--income); }
 .record-action-body .ra-amount.expense { color: var(--expense); }
 
-/* ===== Sync / Toast / Offline ===== */
+/* ===== 17. Sync / Toast / Offline ===== */
 .sync-status {
   font-size: 0.72rem;
   font-weight: 600;
@@ -2022,7 +2024,7 @@ form { padding: 16px 20px 24px; }
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== Responsive ===== */
+/* ===== 18. Responsive ===== */
 @media (min-width: 480px) {
   .summary-cards.summary-analysis-month { grid-template-columns: repeat(4, 1fr); }
   .mpf-detail-actions { grid-template-columns: repeat(3, 1fr); }
@@ -2149,7 +2151,7 @@ form { padding: 16px 20px 24px; }
   #accounts-invest-list.accounts-grid { grid-template-columns: 1fr; }
 }
 
-/* ===== 本月 vs 上月 ===== */
+/* ===== 19. MoM compare / Templates / Goals ===== */
 .mom-compare {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2198,7 +2200,6 @@ form { padding: 16px 20px 24px; }
   .mom-card .mom-val { margin-bottom: 0; }
 }
 
-/* ===== 常用模板 ===== */
 .templates-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2239,7 +2240,6 @@ form { padding: 16px 20px 24px; }
 }
 .tpl-manage { border-style: dashed; color: var(--primary); }
 
-/* ===== 存錢目標：小豬進度 ===== */
 .goal-visual {
   display: flex;
   align-items: center;
@@ -2269,7 +2269,7 @@ form { padding: 16px 20px 24px; }
 }
 .piggy-wrap.done .piggy-svg { animation: pig-bounce 0.8s ease infinite; }
 
-/* ===== Quick add menu ===== */
+/* ===== 20. Quick-add / Filter chips ===== */
 .quick-add-overlay {
   position: fixed;
   inset: 0;
@@ -2289,7 +2289,7 @@ form { padding: 16px 20px 24px; }
   border-radius: 26px 26px 0 0;
   padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow-lg);
-  animation: sheetIn 0.24s var(--ease-spring);
+  animation: iosSheetUp 0.24s var(--ease-spring);
 }
 .quick-add-sheet::before {
   content: '';
@@ -2341,7 +2341,6 @@ form { padding: 16px 20px 24px; }
   cursor: pointer;
 }
 
-/* ===== Filter chips ===== */
 .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
 .filter-chip {
   display: inline-flex;
@@ -2381,12 +2380,10 @@ form { padding: 16px 20px 24px; }
 }
 .btn-expand-all { min-height: 32px; padding: 5px 10px; font-size: 0.78rem; }
 
-/* ===== Clickable bars ===== */
 .bar-row.clickable { cursor: pointer; border-radius: 10px; padding: 4px; transition: background 0.12s ease; }
 .bar-row.clickable:active, .bar-row.clickable:hover { background: var(--fill); }
 .bar-row.clickable .bar-label { color: var(--primary); }
 
-/* Pin / sort accounts */
 .account-grid-card.pinned {
   border-color: rgba(0, 122, 255, 0.42);
   background: linear-gradient(160deg, rgba(0, 122, 255, 0.08), transparent);
@@ -2416,30 +2413,35 @@ form { padding: 16px 20px 24px; }
 .settings-info-block strong { color: var(--text); font-weight: 600; }
 .settings-info-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
 
-/* ===== 深色模式 (iOS Dark Mode) ===== */
+/* ===== 21. Dark mode (iOS OLED Dark) ===== */
 [data-theme="dark"] {
   --bg: #000000;
   --card: #1C1C1E;
-  --text: #FFFFFF;
-  --text-secondary: #EBEBF5;
-  --muted: #8E8E93;
-  --border: rgba(84, 84, 88, 0.36);
-  --separator: rgba(84, 84, 88, 0.50);
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.72);
+  --surface: rgba(28, 28, 30, 0.84);
+  --glass: rgba(20, 20, 22, 0.80);
+  --input-bg: #2C2C2E;
+
   --primary: #0A84FF;
   --primary-soft: rgba(10, 132, 255, 0.20);
   --income: #30D158;
   --expense: #FF453A;
   --system-orange: #FF9F0A;
+
+  --text: #FFFFFF;
+  --text-secondary: #EBEBF5;
+  --muted: #8E8E93;
+
+  --border: rgba(84, 84, 88, 0.36);
+  --separator: rgba(84, 84, 88, 0.50);
   --fill: rgba(118, 118, 128, 0.18);
   --fill2: rgba(118, 118, 128, 0.24);
   --fill3: rgba(118, 118, 128, 0.32);
   --system-gray6: #1C1C1E;
-  --input-bg: #2C2C2E;
-  --surface: rgba(28, 28, 30, 0.84);
-  --glass-bar: rgba(22, 22, 24, 0.80);
-  --grad-hero: linear-gradient(150deg, #1C2536 0%, #111827 100%);
+
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.72);
+  --grad-hero: linear-gradient(155deg, #1C2536 0%, #111827 100%);
 }
 
 [data-theme="dark"] body { background: var(--bg); }
@@ -2447,7 +2449,7 @@ form { padding: 16px 20px 24px; }
 [data-theme="dark"] .btn:hover { background: #3A3A3C; }
 [data-theme="dark"] .btn.primary { background: var(--grad-primary); color: #FFFFFF; border: none; }
 [data-theme="dark"] .bottom-nav {
-  background: var(--glass-bar) !important;
+  background: var(--glass) !important;
   border-top-color: var(--separator) !important;
 }
 [data-theme="dark"] .sub-tab.active { background: #3A3A3C !important; color: #FFFFFF !important; }
@@ -2483,8 +2485,10 @@ form { padding: 16px 20px 24px; }
 [data-theme="dark"] .month-nav { background: var(--surface); }
 [data-theme="dark"] .modal-sheet-handle,
 [data-theme="dark"] .quick-add-sheet::before { background: var(--system-gray2); }
+[data-theme="dark"] .cat-tile .cat-icon { background: #2C2C2E; }
+[data-theme="dark"] .cat-tile.active .cat-icon { background: var(--primary-soft); border-color: #0A84FF; }
 
-/* ===== UI / UX Polish (Summary Accent Bars) ===== */
+/* ===== 22. UI / UX Polish ===== */
 .summary-cards .card {
   position: relative;
   overflow: hidden;
@@ -2519,15 +2523,15 @@ form { padding: 16px 20px 24px; }
 .assets-history-table tbody tr:last-child td { font-weight: 700; background: var(--fill); }
 [data-theme="dark"] .assets-history-table tbody tr:last-child td { background: #2C2C2E; }
 
-/* ===== Form layout polish (add record) ===== */
+/* ===== 23. Form layout polish ===== */
 .form-row.amount-highlight label { font-size: 0.86rem; font-weight: 600; color: var(--text); }
 .form-row.amount-highlight .amount-row input#amount {
   min-height: 56px;
-  font-size: 1.48rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  border: 1.5px solid rgba(0, 122, 255, 0.32);
+  border: 1.5px solid rgba(0, 122, 255, 0.34);
   background: var(--card);
   flex: 1;
   min-width: 0;
