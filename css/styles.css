@@ -1,13 +1,14 @@
 /**
- * Mark4 / 記帳本 — UI 設計樣式表
+ * Mark4 / 記帳本 — UI 設計樣式表（優化版）
  * --------------------------------
  * 修改介面外觀請編輯此檔，與邏輯 (JS) 分離。
  *
  * 區塊索引：
+ *  0. A11y 基礎（focus-visible / reduced-motion / 全域過渡）
  *  1. Design tokens (:root 變數、色彩、圓角、陰影)
  *  2. Base / Layout（html、body、.app、.page）
  *  3. Buttons
- *  4. Cards / Surfaces
+ *  4. Cards / Surfaces（含 backdrop-filter 降級）
  *  5. Month nav / Sections
  *  6. Bars / Charts
  *  7. Filters
@@ -28,6 +29,59 @@
  * 22. UI polish
  * 23. Form layout polish
  */
+
+/* =========================================================
+ * 0. A11y 基礎
+ * ========================================================= */
+
+/* 全域過渡基準 */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 焦點可見（鍵盤導覽） */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+/* 已用 box-shadow 提示的 input 再加 outline 更明顯 */
+.form-row input:focus-visible,
+.form-row select:focus-visible,
+.filter-row input:focus-visible,
+.filter-row select:focus-visible,
+.mc-row input:focus-visible,
+.adjust-box input:focus-visible,
+.adjust-box select:focus-visible,
+.budget-amount-row input:focus-visible,
+.amount-row.amount-currency-row input#amount:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* 減少動畫偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .page.active { animation: none; }
+  .piggy-wrap.done .piggy-svg { animation: none; }
+  .btn:active,
+  .nav-btn.nav-add:active .nav-add-circle,
+  .cat-tile:active .cat-icon { transform: none; }
+}
+
+/* =========================================================
+ * 1. Design tokens
+ * ========================================================= */
 
 :root {
   --system-blue: #007AFF;
@@ -60,7 +114,7 @@
   --radius: 12px;
   --radius-lg: 20px;
   --radius-xl: 24px;
-  --nav-h: 68px;
+  --nav-h: clamp(60px, 12vw, 72px); /* 小螢幕自動收縮 */
   --grad-primary: linear-gradient(135deg, #0A84FF 0%, #0062D2 100%);
   --grad-hero: linear-gradient(145deg, #F0F4FF 0%, #E2EDFF 100%);
   --surface: rgba(255, 255, 255, 0.88);
@@ -80,7 +134,10 @@ body {
   font-weight: 400;
 }
 
-/* ===== Layout ===== */
+/* =========================================================
+ * 2. Base / Layout
+ * ========================================================= */
+
 .app {
   max-width: 768px;
   margin: 0 auto;
@@ -96,7 +153,7 @@ body.is-standalone .app {
 }
 
 .page { display: none; }
-.page.active { display: block; animation: pageIn .28s var(--ease-out); }
+.page.active { display: block; animation: pageIn .28s var(--ease-out); will-change: transform, opacity; }
 .page-only.hidden { display: none !important; }
 .hidden { display: none !important; }
 @keyframes pageIn {
@@ -120,7 +177,10 @@ header h1 {
 .stack-col > .chart-section, .stack-col > .records-section,
 .dual-col > .chart-section, .dual-col > .records-section { margin-bottom: 0; }
 
-/* ===== Buttons ===== */
+/* =========================================================
+ * 3. Buttons
+ * ========================================================= */
+
 .btn {
   min-height: 40px; padding: 8px 16px;
   border: 1px solid var(--border); border-radius: 12px;
@@ -130,7 +190,7 @@ header h1 {
   box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease, background .12s ease, opacity .12s ease;
 }
-.btn:hover { background: rgba(0, 122, 255, 0.04); }
+.btn:hover { background: rgba(0, 122, 255, 0.04); transition-timing-function: var(--ease-out); }
 .btn:active { transform: scale(0.96); opacity: 0.85; }
 .btn.primary {
   background: var(--grad-primary); border: none; color: #fff;
@@ -145,18 +205,32 @@ header h1 {
   touch-action: manipulation;
   transition: background .12s ease;
 }
-.btn-icon:hover { background: var(--fill); }
+.btn-icon:hover { background: var(--fill); transition-timing-function: var(--ease-out); }
 .btn.danger-outline {
   color: var(--expense); border-color: rgba(255, 59, 48, 0.3); background: rgba(255, 59, 48, 0.06);
 }
+
+/* 觸控目標最小尺寸 */
 .icon-btn {
-  width: 28px; min-height: 28px; padding: 0; border: none; background: transparent;
+  min-width: 36px; min-height: 36px; padding: 4px;
+  border: none; background: transparent;
   font-size: 0.85rem; border-radius: 6px; cursor: pointer; color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover { background: var(--fill); }
 .icon-btn.delete { color: var(--expense); }
 
-/* ===== Cards / Surfaces ===== */
+.record-actions button,
+.account-actions button,
+.goal-card-actions button {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+
+/* =========================================================
+ * 4. Cards / Surfaces（含 backdrop-filter 降級）
+ * ========================================================= */
+
 .card, .chart-section, .records-section, .account-item, .mpf-card,
 .type-group, .asset-group, .month-bar, .budget-section,
 .savings-goal-section, .savings-section {
@@ -246,12 +320,34 @@ header h1 {
 }
 .summary-hint {
   font-size: 0.75rem; color: var(--muted); text-align: center; margin: -6px 0 14px; line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 .summary-analysis-month .value.negative,
 .summary-analysis-month .value.over-budget { color: var(--expense); }
 .summary-analysis-month .value.positive { color: var(--income); }
 
-/* ===== Month nav / sections ===== */
+/* backdrop-filter 不支援時的降級 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .chart-section, .records-section, .account-item, .mpf-card,
+  .type-group, .asset-group, .month-bar, .budget-section,
+  .savings-goal-section, .savings-section, .month-nav {
+    background: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .bottom-nav {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .modal-overlay,
+  .quick-add-overlay { background: rgba(0, 0, 0, 0.55); }
+}
+
+/* =========================================================
+ * 5. Month nav / Sections
+ * ========================================================= */
+
 .month-nav {
   display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px;
   background: var(--surface);
@@ -275,7 +371,7 @@ header h1 {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
 }
 .section-header h3 { margin-bottom: 0; }
-.section-header-total { font-size: 0.9rem; font-weight: 750; color: var(--expense); flex-shrink: 0; }
+.section-header-total { font-size: 0.9rem; font-weight: 750; color: var(--expense); flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .empty-hint {
   text-align: center; color: var(--muted); padding: 28px 16px; font-size: 0.9rem; font-weight: 550;
   background: var(--fill); border: 1.5px dashed var(--border); border-radius: var(--radius);
@@ -283,7 +379,10 @@ header h1 {
 .page-actions { display: flex; gap: 10px; margin-bottom: 16px; }
 .page-actions .btn { flex: 1; min-height: 44px; font-weight: 650; }
 
-/* ===== Bars / charts ===== */
+/* =========================================================
+ * 6. Bars / Charts
+ * ========================================================= */
+
 .bar-list { display: flex; flex-direction: column; gap: 12px; }
 .bar-row { display: flex; flex-direction: column; gap: 5px; }
 .bar-row-top { display: flex; justify-content: space-between; font-size: 0.85rem; gap: 8px; }
@@ -322,7 +421,10 @@ header h1 {
 .line-legend .lg-exp::before { background: var(--expense); }
 .line-legend .lg-bal::before { background: var(--primary); }
 
-/* ===== Filters ===== */
+/* =========================================================
+ * 7. Filters
+ * ========================================================= */
+
 .filter-panel {
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
   padding: 14px; background: var(--card); border-radius: var(--radius-lg); margin-bottom: 14px;
@@ -342,7 +444,10 @@ header h1 {
 }
 .filter-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
 
-/* ===== Records ===== */
+/* =========================================================
+ * 8. Records / Day groups
+ * ========================================================= */
+
 .record-item {
   display: flex; justify-content: space-between; align-items: center;
   padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px;
@@ -405,6 +510,7 @@ header h1 {
 .day-group-title {
   font-weight: 700; font-size: 0.9rem;
   display: flex; align-items: center; gap: 8px;
+  font-variant-numeric: tabular-nums;
 }
 .day-chevron {
   display: inline-block; font-size: 0.75rem; color: var(--muted);
@@ -413,6 +519,7 @@ header h1 {
 .day-group.expanded .day-chevron { transform: rotate(0deg); }
 .day-group-stats {
   display: flex; gap: 10px; font-size: 0.8rem; font-weight: 650; flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .day-group-stats .inc { color: var(--income); }
 .day-group-stats .exp { color: var(--expense); }
@@ -450,7 +557,10 @@ header h1 {
 }
 .day-header { font-size: 0.82rem; color: var(--muted); padding: 4px 0; }
 
-/* ===== Forms / Modal ===== */
+/* =========================================================
+ * 9. Forms / Modal
+ * ========================================================= */
+
 .modal-overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(4px);
@@ -462,6 +572,7 @@ header h1 {
 .modal {
   background: var(--card); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px;
   max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+  will-change: transform;
 }
 .modal.modal-wide { max-width: min(540px, 96vw); }
 .modal-header {
@@ -526,6 +637,7 @@ form { padding: 16px 20px 24px; }
   font-weight: 650; color: var(--text); touch-action: manipulation;
   transition: all .15s ease;
 }
+.type-btn:hover { transition-timing-function: var(--ease-out); }
 .type-btn.active[data-type="expense"] {
   background: rgba(255, 59, 48, 0.12); border-color: rgba(255, 59, 48, 0.4); color: var(--expense);
 }
@@ -584,7 +696,7 @@ form { padding: 16px 20px 24px; }
   overscroll-behavior: contain; min-height: 0;
   padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
 }
-.account-detail-body { padding: 16px 20px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.account-detail-body { padding: 16px 20px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .account-detail-summary { margin-bottom: 14px; text-align: left; }
 .account-detail-total {
   font-size: 1.45rem; font-weight: 780; color: var(--primary);
@@ -602,6 +714,7 @@ form { padding: 16px 20px 24px; }
 .ledger-item-left { flex: 1; min-width: 0; font-size: 0.88rem; text-align: left; }
 .ledger-item-right {
   display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .ledger-empty { font-size: 0.85rem; color: var(--muted); padding: 12px 0; }
 .ledger-filter {
@@ -615,7 +728,10 @@ form { padding: 16px 20px 24px; }
 .ledger-title { font-size: 0.78rem; color: var(--muted); font-weight: 650; margin-bottom: 8px; }
 .mpf-detail-actions { grid-template-columns: 1fr; }
 
-/* ===== Bottom nav ===== */
+/* =========================================================
+ * 10. Bottom nav
+ * ========================================================= */
+
 .bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0;
   background: rgba(255, 255, 255, 0.82);
@@ -627,6 +743,14 @@ form { padding: 16px 20px 24px; }
   height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 50; max-width: 768px; margin: 0 auto;
+  will-change: transform;
+}
+@media all and (display-mode: standalone) {
+  .bottom-nav {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+  body.is-standalone .bottom-nav { border-top-color: rgba(0, 0, 0, 0.08); }
 }
 .nav-btn {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -661,7 +785,10 @@ form { padding: 16px 20px 24px; }
 }
 .nav-btn.nav-add span:not(.nav-add-circle) { display: none; }
 
-/* ===== Accounts / Assets ===== */
+/* =========================================================
+ * 11. Accounts / Assets
+ * ========================================================= */
+
 .assets-overview { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .assets-hero {
   text-align: center; padding: 24px 18px 20px;
@@ -690,7 +817,7 @@ form { padding: 16px 20px 24px; }
   padding: 16px; margin-bottom: 12px; cursor: pointer;
 }
 .account-item-header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-.account-name { font-weight: 700; font-size: 1rem; }
+.account-name { font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .account-meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
 .account-currency-table { width: 100%; margin-top: 12px; font-size: 0.88rem; border-collapse: collapse; }
 .account-currency-table td { padding: 6px 0; }
@@ -734,7 +861,7 @@ form { padding: 16px 20px 24px; }
 .currency-chip .cc-code {
   display: inline; font-size: 0.78rem; color: var(--muted); font-weight: 650; margin-right: 4px;
 }
-.currency-chip .cc-val { display: inline; font-size: 0.82rem; font-weight: 750; }
+.currency-chip .cc-val { display: inline; font-size: 0.82rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .currency-chip.zero { opacity: 0.4; }
 
 #accounts-by-type { display: flex; flex-direction: column; gap: 0; }
@@ -814,6 +941,7 @@ form { padding: 16px 20px 24px; }
 .type-group-right {
   font-size: 0.82rem; color: var(--primary); font-weight: 750;
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .type-group-body { padding: 10px; }
 .type-group-body .account-item { margin-bottom: 8px; }
@@ -875,9 +1003,12 @@ form { padding: 16px 20px 24px; }
   font-size: 0.88rem; font-weight: 750; font-variant-numeric: tabular-nums;
   word-break: break-all; margin-bottom: 2px;
 }
-.dist-cell-pct { font-size: 0.72rem; color: var(--primary); font-weight: 700; }
+.dist-cell-pct { font-size: 0.72rem; color: var(--primary); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* MPF */
+/* =========================================================
+ * 12. MPF
+ * ========================================================= */
+
 .mpf-card { padding: 16px; margin-bottom: 14px; }
 .mpf-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
 .mpf-card-name { font-weight: 700; font-size: 1rem; }
@@ -903,7 +1034,10 @@ form { padding: 16px 20px 24px; }
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
 
-/* ===== Analysis / Year table ===== */
+/* =========================================================
+ * 13. Analysis / Year table
+ * ========================================================= */
+
 .sub-tabs {
   display: flex; gap: 4px; margin-bottom: 16px;
   background: var(--fill); border-radius: var(--radius); padding: 5px;
@@ -942,6 +1076,7 @@ form { padding: 16px 20px 24px; }
   border-top: 2px solid var(--border); font-weight: 750; background: var(--fill);
 }
 .month-table tbody tr.month-table-total td { padding-top: 14px; padding-bottom: 14px; }
+.month-table td { font-variant-numeric: tabular-nums; }
 
 .month-bar {
   background: var(--card); padding: 16px; margin-bottom: 12px;
@@ -973,12 +1108,15 @@ form { padding: 16px 20px 24px; }
 .month-bar.month-bar-list .bal.positive { color: var(--income); }
 .month-bar.month-bar-list .bal.negative { color: var(--expense); }
 
-/* ===== Category / chips ===== */
+/* =========================================================
+ * 14. Category / chips
+ * ========================================================= */
+
 .category-tiles {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px 6px;
-  max-height: calc(2 * 76px + 8px); /* 兩行可見 */
+  max-height: calc(2 * 76px + 8px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 2px 0 4px;
@@ -1038,9 +1176,12 @@ form { padding: 16px 20px 24px; }
   font-size: 0.9rem; font-weight: 700; margin-bottom: 10px; color: var(--muted);
 }
 .custom-cat-records .day-group { margin-bottom: 10px; }
-.cat-records-list { max-height: min(60vh, 480px); overflow-y: auto; padding: 8px 4px 16px; }
+.cat-records-list { max-height: min(60vh, 480px); overflow-y: auto; padding: 8px 4px 16px; overscroll-behavior: contain; }
 
-/* ===== Budget / Savings ===== */
+/* =========================================================
+ * 15. Budget / Savings
+ * ========================================================= */
+
 .budget-section, .savings-goal-section { padding: 18px; margin-bottom: 14px; }
 .budget-amount-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .budget-amount-row label { font-size: 0.88rem; color: var(--muted); white-space: nowrap; font-weight: 650; }
@@ -1100,7 +1241,7 @@ form { padding: 16px 20px 24px; }
 .goal-card-header {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
 }
-.goal-card-name { font-weight: 750; font-size: 1rem; }
+.goal-card-name { font-weight: 750; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .goal-card-meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
 .goal-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .goal-card-actions button {
@@ -1118,7 +1259,10 @@ form { padding: 16px 20px 24px; }
 .goal-bar-fill.done { background: var(--grad-primary); }
 .goal-bar-fill.overdue { background: linear-gradient(90deg, #FF3B30, #FF6961); }
 
-/* ===== Export / Settings ===== */
+/* =========================================================
+ * 16. Export / Settings
+ * ========================================================= */
+
 .export-body { padding: 18px 20px 26px; display: flex; flex-direction: column; gap: 12px; }
 .export-btn { width: 100%; min-height: 50px; text-align: left; padding-left: 18px; border-radius: var(--radius); }
 .export-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -1145,7 +1289,10 @@ form { padding: 16px 20px 24px; }
 .record-action-body .ra-amount.income { color: var(--income); }
 .record-action-body .ra-amount.expense { color: var(--expense); }
 
-/* ===== Sync / Toast / Offline ===== */
+/* =========================================================
+ * 17. Sync / Toast / Offline
+ * ========================================================= */
+
 .sync-status {
   font-size: 0.72rem; font-weight: 650; color: var(--muted); margin-left: 8px; vertical-align: middle;
 }
@@ -1185,7 +1332,7 @@ form { padding: 16px 20px 24px; }
 .cc-billing-box strong { font-weight: 750; }
 .cc-due-warn { color: var(--expense); font-weight: 750; }
 
-/* Numeric alignment — all money / count figures use fixed-width digits */
+/* Numeric alignment */
 .card .value,
 .record-amount,
 .cc-val,
@@ -1216,11 +1363,17 @@ form { padding: 16px 20px 24px; }
 .filter-count,
 .ledger-item-right,
 .currency-chip .cc-val,
-.ra-amount {
+.ra-amount,
+.summary-hint,
+.goal-card-name,
+.account-name {
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== Responsive ===== */
+/* =========================================================
+ * 18. Responsive
+ * ========================================================= */
+
 @media (min-width: 480px) {
   .summary-cards.summary-analysis-month { grid-template-columns: repeat(4, 1fr); }
   .mpf-detail-actions { grid-template-columns: repeat(3, 1fr); }
@@ -1266,11 +1419,28 @@ form { padding: 16px 20px 24px; }
   .month-table .month-full { display: none; }
   #yearly-months-list .table-wrap {
     overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding-bottom: 4px;
+    position: relative;
   }
   #yearly-months-list .month-table { width: max-content; min-width: 100%; table-layout: auto; }
   #yearly-months-list .month-table th,
   #yearly-months-list .month-table td {
     white-space: nowrap; padding: 10px 12px; font-size: 0.85rem;
+  }
+  /* 橫向滑動提示 */
+  #yearly-months-list .table-wrap::after {
+    content: '→ 橫向滑動';
+    position: sticky;
+    right: 6px;
+    bottom: 4px;
+    display: inline-block;
+    font-size: 0.68rem;
+    color: var(--muted);
+    pointer-events: none;
+    background: var(--card);
+    padding: 2px 6px;
+    border-radius: 6px;
+    opacity: 0.85;
+    margin-left: auto;
   }
   .account-row { padding: 14px 12px; min-height: 60px; }
   .type-group-toggle { min-height: 48px; padding: 14px; }
@@ -1333,7 +1503,10 @@ form { padding: 16px 20px 24px; }
   #accounts-invest-list.accounts-grid { grid-template-columns: 1fr; }
 }
 
-/* ===== 本月 vs 上月 ===== */
+/* =========================================================
+ * 19. MoM compare / Templates / Goals
+ * ========================================================= */
+
 .mom-compare {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1347,6 +1520,8 @@ form { padding: 16px 20px 24px; }
   padding: 12px 10px;
   text-align: center;
   box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
 }
 .mom-card .mom-label {
   font-size: 0.68rem;
@@ -1372,13 +1547,30 @@ form { padding: 16px 20px 24px; }
 .mom-card .mom-delta.flat { color: var(--muted); }
 .mom-card.mom-income .mom-delta.up { color: var(--income); }
 .mom-card.mom-income .mom-delta.down { color: var(--expense); }
+/* 高亮條 */
+.mom-card.mom-expense::before,
+.mom-card.mom-income::before,
+.mom-card.mom-balance::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 15%; right: 15%;
+  height: 3px; border-radius: 0 0 3px 3px;
+}
+.mom-card.mom-expense::before { background: var(--expense); }
+.mom-card.mom-income::before { background: var(--income); }
+.mom-card.mom-balance::before { background: var(--primary); }
 @media (max-width: 400px) {
   .mom-compare { grid-template-columns: 1fr; }
   .mom-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; padding: 12px 14px; }
   .mom-card .mom-val { margin-bottom: 0; }
+  .mom-card::before { display: none; }
 }
 
-/* ===== 常用模板 ===== */
+/* =========================================================
+ * 20. Quick-add / Templates / Filter chips
+ * ========================================================= */
+
+/* 常用模板 */
 .templates-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1423,7 +1615,7 @@ form { padding: 16px 20px 24px; }
   color: var(--primary);
 }
 
-/* ===== 存錢目標：小豬進度 ===== */
+/* 小豬進度 */
 .goal-visual {
   display: flex;
   align-items: center;
@@ -1458,7 +1650,7 @@ form { padding: 16px 20px 24px; }
 }
 .piggy-wrap.done .piggy-svg { animation: pig-bounce 0.8s ease infinite; }
 
-/* ===== Quick add menu ===== */
+/* Quick add menu */
 .quick-add-overlay {
   position: fixed; inset: 0; z-index: 120;
   background: rgba(0, 0, 0, 0.4);
@@ -1512,7 +1704,7 @@ form { padding: 16px 20px 24px; }
   font-weight: 700; font-size: 0.92rem; cursor: pointer;
 }
 
-/* ===== Filter chips ===== */
+/* Filter chips */
 .filter-chips {
   display: flex; flex-wrap: wrap; gap: 8px;
   margin-bottom: 12px; align-items: center;
@@ -1553,7 +1745,7 @@ form { padding: 16px 20px 24px; }
   min-height: 34px; padding: 6px 10px; font-size: 0.78rem;
 }
 
-/* ===== Clickable bars ===== */
+/* Clickable bars */
 .bar-row.clickable { cursor: pointer; border-radius: 10px; padding: 4px 4px; transition: background .12s ease; }
 .bar-row.clickable:active, .bar-row.clickable:hover { background: var(--fill); }
 .bar-row.clickable .bar-label { color: var(--primary); }
@@ -1599,7 +1791,10 @@ form { padding: 16px 20px 24px; }
   padding: 3px 0;
 }
 
-/* ===== 深色模式 ===== */
+/* =========================================================
+ * 21. Dark mode
+ * ========================================================= */
+
 [data-theme="dark"] {
   --bg: #000000;
   --card: #1C1C1E;
@@ -1661,7 +1856,27 @@ form { padding: 16px 20px 24px; }
 [data-theme="dark"] .modal-sheet-handle,
 [data-theme="dark"] .quick-add-sheet::before { background: var(--system-gray2); }
 
-/* ===== UI / UX Polish (Summary Accent Bars) ===== */
+/* 深色補漏 */
+[data-theme="dark"] .goal-card-actions button,
+[data-theme="dark"] .record-actions button,
+[data-theme="dark"] .account-actions button {
+  background: #2C2C2E;
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme="dark"] .goal-card-actions button.delete { color: var(--expense); }
+[data-theme="dark"] .export-btn.primary { background: #0A84FF; border-color: #0A84FF; }
+[data-theme="dark"] .empty-hint { background: rgba(44, 44, 46, 0.55); }
+[data-theme="dark"] .dist-block { background: var(--card); }
+[data-theme="dark"] .dist-cell { background: #2C2C2E; }
+[data-theme="dark"] .sub-tabs { background: #1C1C1E; }
+[data-theme="dark"] .settings-info-block { background: #2C2C2E; }
+
+/* =========================================================
+ * 22. UI polish
+ * ========================================================= */
+
+/* 統計卡上緣高亮條 */
 .summary-cards .card {
   position: relative;
   overflow: hidden;
@@ -1692,7 +1907,10 @@ form { padding: 16px 20px 24px; }
 .assets-history-table tbody tr:last-child td { font-weight: 750; background: var(--fill); }
 [data-theme="dark"] .assets-history-table tbody tr:last-child td { background: #2C2C2E; }
 
-/* ===== Form layout polish (add record) ===== */
+/* =========================================================
+ * 23. Form layout polish（新增／編輯紀錄）
+ * ========================================================= */
+
 .form-row.amount-highlight label { font-size: 0.88rem; font-weight: 750; color: var(--text); }
 .form-row.amount-highlight .amount-row input#amount {
   min-height: 58px; font-size: 1.5rem; font-weight: 800;
@@ -1703,7 +1921,6 @@ form { padding: 16px 20px 24px; }
 .form-row.amount-highlight .amount-row select {
   min-height: 58px; font-size: 1.02rem; font-weight: 750;
 }
-/* 貨幣三選一（與金額同一行） */
 .amount-row.amount-currency-row {
   display: flex; align-items: stretch; gap: 8px;
 }
@@ -1735,10 +1952,9 @@ form { padding: 16px 20px 24px; }
     min-width: 42px; padding: 4px 6px; font-size: 0.72rem;
   }
 }
-/* 新增／編輯紀錄：標題列圖示按鈕（sticky） */
 .modal.modal-record {
   display: flex; flex-direction: column; max-height: 92vh;
-  overflow: hidden !important; /* 捲動改在 form，header sticky */
+  overflow: hidden !important;
 }
 .modal.modal-record .record-modal-header {
   position: sticky; top: 0; z-index: 5;
@@ -1783,7 +1999,6 @@ form { padding: 16px 20px 24px; }
 [data-theme="dark"] .record-hdr-save {
   box-shadow: 0 4px 14px rgba(10, 132, 255, 0.4);
 }
-/* 備註 + 標籤同一行 */
 .form-row.note-tags-row {
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
 }
@@ -1817,7 +2032,7 @@ form { padding: 16px 20px 24px; }
   background: var(--fill2); color: var(--muted); vertical-align: middle;
 }
 .cc-spend-section { margin-bottom: 14px; }
-.cc-spend-list { max-height: min(40vh, 360px); overflow-y: auto; }
+.cc-spend-list { max-height: min(40vh, 360px); overflow-y: auto; overscroll-behavior: contain; }
 .cc-spend-total {
   font-size: 0.92rem; font-weight: 750; color: var(--expense);
   text-align: right; margin-top: 10px; font-variant-numeric: tabular-nums;
